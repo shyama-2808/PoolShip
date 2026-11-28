@@ -22,6 +22,7 @@ import {
 import { store, Shipment, Pool, User, BookingOption } from "@/lib/store";
 import { geocode, lookupPlace } from "@/lib/geo";
 import { translations, Locale } from "@/locales/translations";
+import PageGuide from "@/components/layout/PageGuide";
 
 const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -259,9 +260,12 @@ export default function ShipperDashboard() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Header & Verification Banner */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="page-header accent-sky flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
+              <div className="icon-tile bg-gradient-to-br from-sky-500 to-blue-600 text-white p-2 rounded-xl">
+                <Package className="w-5 h-5" />
+              </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{t.shipperPortal}</h1>
               {currentUser?.is_verified ? (
                 <span className="inline-flex items-center gap-1 text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
@@ -285,6 +289,12 @@ export default function ShipperDashboard() {
             </div>
           </div>
         </div>
+
+        <PageGuide id="shipper" accent="sky" steps={[
+          { title: "Post your load", text: "Fill the form on the left and press the blue button." },
+          { title: "Find a truck", text: "On your load, press Find Trucks, pick one and confirm." },
+          { title: "Track & invoice", text: "Follow it live, then download the GST invoice." },
+        ]} />
 
         {/* Unverified User Blocker Banner */}
         {!currentUser?.is_verified && (
