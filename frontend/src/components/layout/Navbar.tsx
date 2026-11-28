@@ -30,7 +30,9 @@ const when = (ts: string) => {
 };
 import { translations, Locale } from "@/locales/translations";
 
+import { useTx } from "@/lib/i18n";
 export default function Navbar() {
+  const tx = useTx();
   const pathname = usePathname();
   const router = useRouter();
   const [mode, setMode] = useState<string>("checking");
@@ -81,7 +83,7 @@ export default function Navbar() {
             <Truck className="w-5 h-5" />
           </div>
           <span className="text-lg xl:text-xl font-black tracking-tight text-slate-900 whitespace-nowrap">
-            Pool<span className="text-sky-600">Ship</span>
+            {tx("Pool")}<span className="text-sky-600">{tx("Ship")}</span>
           </span>
           <span className="hidden 2xl:inline-flex text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-semibold px-2 py-0.5 rounded-full items-center gap-1 whitespace-nowrap">
             <Leaf className="w-3 h-3 text-emerald-600 shrink-0" /> {t.greenPtl}
@@ -170,7 +172,7 @@ export default function Navbar() {
             <button
               onClick={() => handleSwitchLang(lang === "en" ? "hi" : lang === "hi" ? "kn" : "en")}
               className="flex items-center gap-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 rounded-lg transition whitespace-nowrap shrink-0"
-              title="Switch language: English / Hindi / Kannada"
+              title={tx("Switch language: English / Hindi / Kannada")}
             >
               <Globe className="w-3.5 h-3.5 text-slate-500" />
               <span>{lang.toUpperCase()}</span>
@@ -196,7 +198,7 @@ export default function Navbar() {
                   <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
                     <MessageSquare className="w-3.5 h-3.5 text-sky-600" /> {t.notifications}
                   </span>
-                  <span className="text-[11px] text-slate-400">{notifications.length} recent</span>
+                  <span className="text-[11px] text-slate-400">{notifications.length} {tx("recent")}</span>
                 </div>
                 <div className="max-h-64 overflow-y-auto space-y-2 divide-y divide-slate-50">
                   {notifications.slice(0, 6).map((n) => (
@@ -207,7 +209,7 @@ export default function Navbar() {
                       </div>
                       <p className="text-slate-600 text-[11px] leading-tight">{n.message}</p>
                       <span className="inline-block text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                        {n.channel}{n.delivery_status === "LOGGED" ? " · in-app (no SMS provider set up)" : ""}
+                        {n.channel}{n.delivery_status === "LOGGED" ? tx(" · in-app (no SMS provider set up)") : ""}
                       </span>
                     </div>
                   ))}
@@ -244,14 +246,14 @@ export default function Navbar() {
                     <p className="font-bold text-slate-900">{currentUser.full_name}</p>
                     <p className="text-slate-500">{currentUser.company_name || currentUser.role} · {currentUser.email}</p>
                     {currentUser.is_verified ? (
-                      <span className="inline-flex items-center gap-1 mt-1 text-emerald-700 font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> Verified</span>
+                      <span className="inline-flex items-center gap-1 mt-1 text-emerald-700 font-bold"><CheckCircle2 className="w-3.5 h-3.5" /> {tx("Verified")}</span>
                     ) : (
-                      <span className="inline-block mt-1 text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">Not verified yet</span>
+                      <span className="inline-block mt-1 text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">{tx("Not verified yet")}</span>
                     )}
                   </div>
                   <Link href="/profile" onClick={() => setShowUserDropdown(false)}
                     className="font-bold text-sky-600 hover:underline flex items-center gap-1">
-                    <UserIcon className="w-3.5 h-3.5" /> Profile, KYC &amp; Reviews
+                    <UserIcon className="w-3.5 h-3.5" /> {tx("Profile, KYC & Reviews")}
                   </Link>
                   <button onClick={handleLogout} className="text-slate-600 hover:text-red-600 font-semibold flex items-center gap-1">
                     <LogOut className="w-3.5 h-3.5" /> {t.logOut}
@@ -265,7 +267,7 @@ export default function Navbar() {
           <button
             onClick={() => setShowMobileMenu(!showMobileMenu)}
             className="lg:hidden p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"
-            aria-label="Toggle navigation menu"
+            aria-label={tx("Toggle navigation menu")}
           >
             {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -352,12 +354,12 @@ export default function Navbar() {
               href="/profile"
               className="text-sky-600 hover:underline font-bold flex items-center gap-1.5"
             >
-              <UserIcon className="w-4 h-4" /> My Profile &amp; Reputation
+              <UserIcon className="w-4 h-4" /> {tx("My Profile & Reputation")}
             </Link>
             {currentUser ? (
-              <button onClick={handleLogout} className="text-slate-600 hover:text-slate-900 font-semibold">Log out</button>
+              <button onClick={handleLogout} className="text-slate-600 hover:text-slate-900 font-semibold">{tx("Log out")}</button>
             ) : (
-              <Link href="/login" className="text-slate-600 hover:text-slate-900 font-semibold">Log in / Register &rarr;</Link>
+              <Link href="/login" className="text-slate-600 hover:text-slate-900 font-semibold">{tx("Log in / Register →")}</Link>
             )}
           </div>
         </div>

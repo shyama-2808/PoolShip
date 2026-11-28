@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Waypoint } from "@/lib/types";
 
+import { useTx } from "@/lib/i18n";
 /**
  * Real map (OpenStreetMap tiles via Leaflet, free, no API key) with the truck's stops,
  * the route line, and the truck at its last checked-in stop.
  * Needs internet for the map tiles; without it the stops and line still draw on a blank map.
  */
 export default function RouteMap({ waypoints, height = 320 }: { waypoints: Waypoint[]; height?: number }) {
+  const tx = useTx();
   const box = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -55,7 +57,7 @@ export default function RouteMap({ waypoints, height = 320 }: { waypoints: Waypo
       <div ref={box} style={{ height }} className="w-full rounded-b-2xl z-0" />
       {failed && (
         <span className="absolute bottom-2 left-2 z-[400] text-[10px] bg-white/90 text-slate-600 px-2 py-1 rounded">
-          Map tiles need internet; stops are still shown.
+          {tx("Map tiles need internet; stops are still shown.")}
         </span>
       )}
     </div>
