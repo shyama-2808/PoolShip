@@ -100,7 +100,7 @@ export default function ProfilePage() {
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-5">
           <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black text-2xl flex items-center justify-center shadow-md">
-            {currentUser.full_name.split(" ").map((n) => n[0]).join("")}
+            {currentUser.full_name.split(" ").filter((n) => /^[A-Za-z]/.test(n)).map((n) => n[0].toUpperCase()).slice(0, 2).join("")}
           </div>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
