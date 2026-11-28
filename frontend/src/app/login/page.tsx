@@ -20,6 +20,7 @@ import {
 import { store, User } from "@/lib/store";
 import { useStore, useT } from "@/lib/useStore";
 
+import { useTx } from "@/lib/i18n";
 const DEMO_PASSWORD = "poolship123";
 
 export default function LoginPageWrapper() {
@@ -31,6 +32,7 @@ export default function LoginPageWrapper() {
 }
 
 function LoginPage() {
+  const tx = useTx();
   const tt = useT();
   const router = useRouter();
   const next = useSearchParams()?.get("next");
@@ -104,15 +106,15 @@ function LoginPage() {
     setRegError("");
 
     if (!regData.full_name || !regData.email || !regData.company_name) {
-      setRegError("Please fill in all required profile fields.");
+      setRegError(tx("Please fill in all required profile fields."));
       return;
     }
     if (regData.password.length < 6) {
-      setRegError("Choose a password of at least 6 characters.");
+      setRegError(tx("Choose a password of at least 6 characters."));
       return;
     }
     if (regData.gst_number && !/^[0-9A-Za-z]{15}$/.test(regData.gst_number.trim())) {
-      setRegError("Indian GSTIN must be exactly 15 letters and digits (e.g. 29AABCU9603R1ZM).");
+      setRegError(tx("Indian GSTIN must be exactly 15 letters and digits (e.g. 29AABCU9603R1ZM)."));
       return;
     }
 
@@ -141,13 +143,13 @@ function LoginPage() {
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 bg-sky-100 text-sky-800 text-xs font-bold px-3 py-1 rounded-full">
           <Truck className="w-3.5 h-3.5 text-sky-600" />
-          PoolShip Access Portal
+          {tx("PoolShip Access Portal")}
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
           {tt.welcome}
         </h1>
         <p className="text-sm text-slate-500 max-w-lg mx-auto">
-          Sign in to your role-based dashboard, register your MSME business or highway transport fleet, or test with pre-configured personas.
+          {tx("Sign in to your role-based dashboard, register your MSME business or highway transport fleet, or test with pre-configured personas.")}
         </p>
       </div>
 
@@ -170,7 +172,7 @@ function LoginPage() {
                 activeTab === "register" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              Create New Business Account
+              {tx("Create New Business Account")}
             </button>
           </div>
 
@@ -184,7 +186,7 @@ function LoginPage() {
               )}
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Business Email Address</label>
+                <label className="font-semibold text-slate-700">{tx("Business Email Address")}</label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
@@ -192,14 +194,14 @@ function LoginPage() {
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     required
-                    placeholder="e.g. ramesh.kumar@peenya-metals.in"
+                    placeholder={tx("e.g. ramesh.kumar@peenya-metals.in")}
                     className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-sky-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Account Password</label>
+                <label className="font-semibold text-slate-700">{tx("Account Password")}</label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
@@ -216,11 +218,11 @@ function LoginPage() {
                 type="submit"
                 className="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-sm"
               >
-                Sign In &amp; Launch Dashboard <ArrowRight className="w-4 h-4" />
+                {tx("Sign In & Launch Dashboard")} <ArrowRight className="w-4 h-4" />
               </button>
 
               <div className="text-center text-[11px] text-slate-400 pt-2">
-                Tip: You can also click any of the 4 demo personas on the right for instant 1-click access!
+                {tx("Tip: You can also click any of the 4 demo personas on the right for instant 1-click access!")}
               </div>
             </form>
           ) : (
@@ -235,13 +237,13 @@ function LoginPage() {
               {regSuccess && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Account registered! Redirecting to your customized dashboard...</span>
+                  <span>{tx("Account registered! Redirecting to your customized dashboard...")}</span>
                 </div>
               )}
 
               {/* Role selection */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Select Platform Role</label>
+                <label className="font-semibold text-slate-700">{tx("Select Platform Role")}</label>
                 <div className="grid grid-cols-2 gap-3">
                   <label className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
                     regData.role === "SHIPPER" ? "border-sky-500 bg-sky-50/80 text-sky-900 font-bold" : "border-slate-200 hover:bg-slate-50 text-slate-700"
@@ -256,8 +258,8 @@ function LoginPage() {
                     />
                     <UserCheck className="w-4 h-4 text-sky-600" />
                     <div>
-                      <p className="text-xs">Shipper (MSME)</p>
-                      <p className="text-[10px] text-slate-400 font-normal">I want to send cargo</p>
+                      <p className="text-xs">{tx("Shipper (MSME)")}</p>
+                      <p className="text-[10px] text-slate-400 font-normal">{tx("I want to send cargo")}</p>
                     </div>
                   </label>
 
@@ -274,8 +276,8 @@ function LoginPage() {
                     />
                     <Truck className="w-4 h-4 text-indigo-600" />
                     <div>
-                      <p className="text-xs">Transporter</p>
-                      <p className="text-[10px] text-slate-400 font-normal">I have truck capacity</p>
+                      <p className="text-xs">{tx("Transporter")}</p>
+                      <p className="text-[10px] text-slate-400 font-normal">{tx("I have truck capacity")}</p>
                     </div>
                   </label>
                 </div>
@@ -283,24 +285,24 @@ function LoginPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Full Name</label>
+                  <label className="font-semibold text-slate-700">{tx("Full Name")}</label>
                   <input
                     type="text"
                     value={regData.full_name}
                     onChange={(e) => setRegData({ ...regData, full_name: e.target.value })}
                     required
-                    placeholder="e.g. Anand Murthy"
+                    placeholder={tx("e.g. Anand Murthy")}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Company / Trade Name</label>
+                  <label className="font-semibold text-slate-700">{tx("Company / Trade Name")}</label>
                   <input
                     type="text"
                     value={regData.company_name}
                     onChange={(e) => setRegData({ ...regData, company_name: e.target.value })}
                     required
-                    placeholder="e.g. Murthy Logistics &amp; Fab"
+                    placeholder={tx("e.g. Murthy Logistics & Fab")}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -308,18 +310,18 @@ function LoginPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Business Email</label>
+                  <label className="font-semibold text-slate-700">{tx("Business Email")}</label>
                   <input
                     type="email"
                     value={regData.email}
                     onChange={(e) => setRegData({ ...regData, email: e.target.value })}
                     required
-                    placeholder="anand@murthyfab.in"
+                    placeholder={tx("anand@murthyfab.in")}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Password (min 6 characters)</label>
+                  <label className="font-semibold text-slate-700">{tx("Password (min 6 characters)")}</label>
                   <input
                     type="password"
                     value={regData.password}
@@ -330,7 +332,7 @@ function LoginPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Mobile Phone</label>
+                  <label className="font-semibold text-slate-700">{tx("Mobile Phone")}</label>
                   <input
                     type="tel"
                     value={regData.phone}
@@ -343,8 +345,8 @@ function LoginPage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700 flex items-center justify-between">
-                  <span>15-Digit GSTIN (for Instant KYC)</span>
-                  <span className="text-[10px] text-slate-400 font-normal">State code + PAN + entity</span>
+                  <span>{tx("15-Digit GSTIN (for Instant KYC)")}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{tx("State code + PAN + entity")}</span>
                 </label>
                 <div className="relative">
                   <FileText className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -353,12 +355,12 @@ function LoginPage() {
                     maxLength={15}
                     value={regData.gst_number}
                     onChange={(e) => setRegData({ ...regData, gst_number: e.target.value.toUpperCase() })}
-                    placeholder="e.g. 29ABCDE1234F1Z5"
+                    placeholder={tx("e.g. 29ABCDE1234F1Z5")}
                     className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl font-mono uppercase focus:outline-none focus:border-sky-500"
                   />
                 </div>
                 <span className="text-[10px] text-slate-400 block">
-                  New registrations undergo automated verification with the Admin verification queue.
+                  {tx("New registrations undergo automated verification with the Admin verification queue.")}
                 </span>
               </div>
 
@@ -366,7 +368,7 @@ function LoginPage() {
                 type="submit"
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-sm"
               >
-                Create Account &amp; Submit KYC <ArrowRight className="w-4 h-4" />
+                {tx("Create Account & Submit KYC")} <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           )}
@@ -379,7 +381,7 @@ function LoginPage() {
               <Sparkles className="w-5 h-5 text-amber-400" />
               <div>
                 <h3 className="font-bold text-sm">{tt.demoAccess}</h3>
-                <p className="text-[11px] text-slate-400">Logs in with the demo password <code className="text-amber-300">{DEMO_PASSWORD}</code></p>
+                <p className="text-[11px] text-slate-400">{tx("Logs in with the demo password")} <code className="text-amber-300">{DEMO_PASSWORD}</code></p>
               </div>
             </div>
 
@@ -405,7 +407,7 @@ function LoginPage() {
                   <p className="text-[10px] text-slate-400 leading-tight">{u.desc}</p>
                   <p className="text-[10px] text-slate-500 font-mono">{u.email}</p>
                   <div className="pt-1 text-[10px] text-sky-400 font-bold flex items-center gap-1 group-hover:translate-x-1 transition">
-                    Launch {u.name.split(" ")[0]}&apos;s View &rarr;
+                    {tx("Launch")} {u.name.split(" ")[0]}{tx("'s View →")}
                   </div>
                 </button>
               ))}
