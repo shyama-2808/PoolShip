@@ -24,10 +24,12 @@ import { geocode, lookupPlace } from "@/lib/geo";
 import { translations, Locale } from "@/locales/translations";
 import PageGuide from "@/components/layout/PageGuide";
 
+import { useTx } from "@/lib/i18n";
 const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function ShipperDashboard() {
+  const tx = useTx();
   const tt = useT();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -124,7 +126,7 @@ export default function ShipperDashboard() {
     const address = which === "origin" ? formData.origin_address : formData.destination_address;
     const hit = await geocode(address);
     if (!hit) {
-      flash(false, `Couldn't find "${address}" on the map. Add the city name, e.g. "Peenya, Bangalore".`);
+      flash(false, tx("Couldn't find \"{place}\" on the map. Add the city name, e.g. \"Peenya, Bangalore\".", { place: address }));
       return null;
     }
     setFormData((f) => (which === "origin" ? { ...f, origin_lat: hit.lat, origin_lng: hit.lng } : { ...f, dest_lat: hit.lat, dest_lng: hit.lng }));
@@ -166,13 +168,13 @@ export default function ShipperDashboard() {
     setPosting(false);
     if (!res.ok) return flash(false, res.message);
     const n = res.data?.options ?? 0;
-    flash(true, n ? `Shipment posted. ${n} truck(s) on this route can take it: click "Select & Book Truck Pool".`
+    flash(true, n ? tx("Shipment posted. {n} truck(s) on this route can take it: click \"Select & Book Truck Pool\".", { n })
       : "Shipment posted. No truck on this route has room yet; it stays open for new trucks.");
   };
 
   const handleOpenBooking = async (shipment: Shipment) => {
     if (!currentUser?.is_verified) {
-      flash(false, "Booking blocked: your GSTIN / KYC is not verified yet. Upload your GST certificate on your Profile page.");
+      flash(false, tx("Booking blocked: your GSTIN / KYC is not verified yet. Upload your GST certificate on your Profile page."));
       return;
     }
     setSelectedShipment(shipment);
@@ -273,19 +275,19 @@ export default function ShipperDashboard() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-600" /> Verification Pending
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-600" /> {tx("Verification Pending")}
                 </span>
               )}
             </div>
             <p className="text-sm text-slate-500 mt-1">
-              Active Business: <span className="font-semibold text-slate-800">{currentUser?.company_name || currentUser?.full_name}</span> ({currentUser?.email})
+              {tx("Active Business:")} <span className="font-semibold text-slate-800">{currentUser?.company_name || currentUser?.full_name}</span> ({currentUser?.email})
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 font-medium">
               <Leaf className="w-4 h-4 text-emerald-600" />
-              <span>Your CO₂ saved by pooling: <strong>{myCo2.toFixed(1)} kg</strong></span>
+              <span>{tx("Your CO₂ saved by pooling:")} <strong>{myCo2.toFixed(1)} {tx("kg")}</strong></span>
             </div>
           </div>
         </div>
@@ -301,15 +303,15 @@ export default function ShipperDashboard() {
           <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="text-xs text-amber-800 space-y-1">
-              <p className="font-bold text-sm">Action Required: Business Account Unverified</p>
+              <p className="font-bold text-sm">{tx("Action Required: Business Account Unverified")}</p>
               <p>{t.unverifiedNotice}</p>
               <p className="text-[11px] text-amber-700">
                 {currentUser?.kyc_status === "PENDING"
-                  ? "Your GST document is with the admin for review."
+                  ? tx("Your GST document is with the admin for review.")
                   : currentUser?.kyc_status === "REJECTED"
-                    ? `Your document was rejected${currentUser?.kyc_note ? `: ${currentUser.kyc_note}` : ""}. Upload a clearer copy.`
-                    : "Upload your GST certificate to get verified."}{" "}
-                <Link href="/profile" className="font-bold underline">Go to Profile &rarr;</Link>
+                    ? tx("Your document was rejected{note}. Upload a clearer copy.", { note: currentUser?.kyc_note ? `: ${currentUser.kyc_note}` : "" })
+                    : tx("Upload your GST certificate to get verified.")}{" "}
+                <Link href="/profile" className="font-bold underline">{tx("Go to Profile →")}</Link>
               </p>
             </div>
           </div>
@@ -325,8 +327,8 @@ export default function ShipperDashboard() {
           <div className="bg-emerald-600 text-white p-4 rounded-xl shadow-lg flex items-center gap-3 text-sm animate-bounce">
             <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
             <div>
-              <p className="font-bold">Booking Confirmed & Paid!</p>
-              <p className="text-xs text-emerald-100">Consignment locked into truck pool. Free capacity updated on transporter dashboard.</p>
+              <p className="font-bold">{tx("Booking Confirmed & Paid!")}</p>
+              <p className="text-xs text-emerald-100">{tx("Consignment locked into truck pool. Free capacity updated on transporter dashboard.")}</p>
             </div>
           </div>
         )}
@@ -360,12 +362,12 @@ export default function ShipperDashboard() {
                   onChange={(e) => setFormData({ ...formData, goods_type: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                 >
-                  <option value="Hardware">Hardware / Machined</option>
-                  <option value="Textiles">Textiles & Fabrics</option>
-                  <option value="FMCG">FMCG / Dry Goods</option>
-                  <option value="Electronics">Electronics & PCBs</option>
-                  <option value="Perishable">Perishable (Agri/Cold)</option>
-                  <option value="Chemicals">Industrial Chemicals</option>
+                  <option value="Hardware">{tx("Hardware / Machined")}</option>
+                  <option value="Textiles">{tx("Textiles & Fabrics")}</option>
+                  <option value="FMCG">{tx("FMCG / Dry Goods")}</option>
+                  <option value="Electronics">{tx("Electronics & PCBs")}</option>
+                  <option value="Perishable">{tx("Perishable (Agri/Cold)")}</option>
+                  <option value="Chemicals">{tx("Industrial Chemicals")}</option>
                 </select>
               </div>
 
@@ -395,7 +397,7 @@ export default function ShipperDashboard() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 uppercase mb-1">Declared Value (₹)</label>
+                <label className="block font-semibold text-slate-700 uppercase mb-1">{tx("Declared Value (₹)")}</label>
                 <input
                   type="number"
                   value={formData.declared_value}
@@ -419,7 +421,7 @@ export default function ShipperDashboard() {
                 />
                 <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3 h-3" /> {formData.origin_lat.toFixed(4)}, {formData.origin_lng.toFixed(4)}
-                  {originHint ? ` (matched "${originHint.label}")` : " (looked up on OpenStreetMap when you post)"}
+                  {originHint ? ` (matched "${originHint.label}")` : tx(" (looked up on OpenStreetMap when you post)")}
                 </span>
               </div>
 
@@ -435,7 +437,7 @@ export default function ShipperDashboard() {
                 />
                 <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3 h-3" /> {formData.dest_lat.toFixed(4)}, {formData.dest_lng.toFixed(4)}
-                  {destHint ? ` (matched "${destHint.label}")` : " (looked up on OpenStreetMap when you post)"}
+                  {destHint ? ` (matched "${destHint.label}")` : tx(" (looked up on OpenStreetMap when you post)")}
                 </span>
               </div>
             </div>
@@ -443,7 +445,7 @@ export default function ShipperDashboard() {
             {/* Delivery window (Feature 2) */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 uppercase mb-1">Deliver from</label>
+                <label className="block font-semibold text-slate-700 uppercase mb-1">{tx("Deliver from")}</label>
                 <input
                   type="datetime-local"
                   value={formData.window_start}
@@ -453,7 +455,7 @@ export default function ShipperDashboard() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 uppercase mb-1">Deliver by</label>
+                <label className="block font-semibold text-slate-700 uppercase mb-1">{tx("Deliver by")}</label>
                 <input
                   type="datetime-local"
                   value={formData.window_end}
@@ -475,7 +477,7 @@ export default function ShipperDashboard() {
                     onChange={(e) => setFormData({ ...formData, is_fragile: e.target.checked })}
                     className="rounded text-sky-600 mr-1.5"
                   />
-                  Fragile
+                  {tx("Fragile")}
                 </label>
                 <label className="inline-flex items-center cursor-pointer">
                   <input
@@ -484,7 +486,7 @@ export default function ShipperDashboard() {
                     onChange={(e) => setFormData({ ...formData, is_perishable: e.target.checked })}
                     className="rounded text-sky-600 mr-1.5"
                   />
-                  Perishable
+                  {tx("Perishable")}
                 </label>
                 <label className="inline-flex items-center cursor-pointer">
                   <input
@@ -493,7 +495,7 @@ export default function ShipperDashboard() {
                     onChange={(e) => setFormData({ ...formData, is_hazardous: e.target.checked })}
                     className="rounded text-sky-600 mr-1.5"
                   />
-                  Hazardous
+                  {tx("Hazardous")}
                 </label>
               </div>
 
@@ -505,10 +507,10 @@ export default function ShipperDashboard() {
                     onChange={(e) => setFormData({ ...formData, has_insurance: e.target.checked })}
                     className="rounded text-sky-600 mr-1.5"
                   />
-                  Transit Insurance (+0.75%)
+                  {tx("Transit Insurance (+0.75%)")}
                 </label>
                 <span className="text-[11px] font-semibold text-sky-700">
-                  {formData.has_insurance ? `+ ₹${Math.round(formData.declared_value * 0.0075)}` : "None"}
+                  {formData.has_insurance ? `+ ₹${Math.round(formData.declared_value * 0.0075)}` : tx("None")}
                 </span>
               </div>
             </div>
@@ -528,7 +530,7 @@ export default function ShipperDashboard() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900">{t.myShipments}</h2>
-              <p className="text-xs text-slate-500">Track consignment status and book available truck capacity</p>
+              <p className="text-xs text-slate-500">{tx("Track consignment status and book available truck capacity")}</p>
             </div>
 
             {/* Filter Tabs */}
@@ -541,7 +543,7 @@ export default function ShipperDashboard() {
                     filterStatus === st ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  {st}
+                  {tx(st.replace(/_/g, " "))}
                 </button>
               ))}
             </div>
@@ -550,7 +552,7 @@ export default function ShipperDashboard() {
           <div className="space-y-3">
             {myShipments.length === 0 ? (
               <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">
-                No shipments found matching the selected filter.
+                {tx("No shipments found matching the selected filter.")}
               </div>
             ) : (
               myShipments.map((s) => (
@@ -564,7 +566,7 @@ export default function ShipperDashboard() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Category: {s.goods_type} · Delivery OTP (give to the receiver): <span className="font-mono font-bold text-slate-800">{s.delivery_otp}</span>
+                        {tx("Category:")} {s.goods_type} {tx("· Delivery OTP (give to the receiver):")} <span className="font-mono font-bold text-slate-800">{s.delivery_otp}</span>
                       </p>
                     </div>
 
@@ -574,29 +576,29 @@ export default function ShipperDashboard() {
                       s.status === "IN_TRANSIT" ? "bg-amber-100 text-amber-800" :
                       s.status === "POOLED" ? "bg-sky-100 text-sky-800" : "bg-purple-100 text-purple-800"
                     }`}>
-                      {s.status}
+                      {tx(s.status.replace(/_/g, " "))}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <span className="text-slate-400 block">Route</span>
+                      <span className="text-slate-400 block">{tx("Route")}</span>
                       <span className="font-semibold text-slate-800 truncate block">{s.origin_address.split(",")[0]} → {s.destination_address.split(",")[0]}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">Cargo Payload</span>
-                      <span className="font-semibold text-slate-800">{s.weight_kg} kg · {s.volume_cbm} m³</span>
+                      <span className="text-slate-400 block">{tx("Cargo Payload")}</span>
+                      <span className="font-semibold text-slate-800">{s.weight_kg} {tx("kg ·")} {s.volume_cbm} m³</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">Allocated Cost</span>
+                      <span className="text-slate-400 block">{tx("Allocated Cost")}</span>
                       <span className="font-bold text-slate-900">
-                        {s.allocated_cost ? inr(s.allocated_cost) : "Pending Match"}
+                        {s.allocated_cost ? inr(s.allocated_cost) : tx("Pending Match")}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">Transit Insurance</span>
+                      <span className="text-slate-400 block">{tx("Transit Insurance")}</span>
                       <span className={`font-semibold ${s.has_insurance ? "text-emerald-600" : "text-slate-500"}`}>
-                        {s.has_insurance ? "Active (+0.75%)" : "None"}
+                        {s.has_insurance ? tx("Active (+0.75%)") : tx("None")}
                       </span>
                     </div>
                   </div>
@@ -609,13 +611,13 @@ export default function ShipperDashboard() {
                           onClick={() => handleOpenBooking(s)}
                           className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5"
                         >
-                          <Truck className="w-3.5 h-3.5" /> {s.status === "MATCHED" ? "Select & Book Truck Pool" : "Find Trucks"}
+                          <Truck className="w-3.5 h-3.5" /> {s.status === "MATCHED" ? tx("Select & Book Truck Pool") : tx("Find Trucks")}
                         </button>
                       )}
 
                       {s.status === "POOLED" && (
                         <span className="text-emerald-700 font-semibold flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Space Reserved in Pool #{s.pool_id}
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {tx("Space Reserved in Pool #")}{s.pool_id}
                         </span>
                       )}
 
@@ -624,7 +626,7 @@ export default function ShipperDashboard() {
                           href={`/tracking/${s.id}`}
                           className="text-sky-600 hover:underline font-bold flex items-center gap-1"
                         >
-                          <Eye className="w-3.5 h-3.5" /> View Live Tracking →
+                          <Eye className="w-3.5 h-3.5" /> {tx("View Live Tracking →")}
                         </Link>
                       )}
                     </div>
@@ -636,7 +638,7 @@ export default function ShipperDashboard() {
                             href={`/invoice/${s.id}`}
                             target="_blank"
                             className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition"
-                            title="Open the GST invoice & e-way bill, then save it as PDF"
+                            title={tx("Open the GST invoice & e-way bill, then save it as PDF")}
                           >
                             <Download className="w-3.5 h-3.5 text-slate-600" /> {tt.invoice}
                           </Link>
@@ -645,7 +647,7 @@ export default function ShipperDashboard() {
                             onClick={() => setRatingShipment(s)}
                             className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition border border-amber-200"
                           >
-                            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" /> Review
+                            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" /> {tx("Review")}
                           </button>
                         </>
                       )}
@@ -655,7 +657,7 @@ export default function ShipperDashboard() {
                         onClick={() => setDisputeShipment(s)}
                         className="text-slate-400 hover:text-red-600 text-[11px] font-medium transition"
                       >
-                        Raise Dispute
+                        {tx("Raise Dispute")}
                       </button>
                     </div>
                   </div>
@@ -672,8 +674,8 @@ export default function ShipperDashboard() {
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-xs font-bold text-indigo-600 uppercase">Available Highway Corridors</span>
-                <h3 className="text-lg font-bold text-slate-900 mt-0.5">Book Truck Share for #{selectedShipment.id}</h3>
+                <span className="text-xs font-bold text-indigo-600 uppercase">{tx("Available Highway Corridors")}</span>
+                <h3 className="text-lg font-bold text-slate-900 mt-0.5">{tx("Book Truck Share for #")}{selectedShipment.id}</h3>
               </div>
               <button
                 onClick={() => setShowBookingModal(false)}
@@ -684,8 +686,8 @@ export default function ShipperDashboard() {
             </div>
 
             <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-              <p><strong>Your Consignment:</strong> {selectedShipment.title} ({selectedShipment.weight_kg} kg, {selectedShipment.volume_cbm} m³)</p>
-              <p><strong>Corridor:</strong> {selectedShipment.origin_address} → {selectedShipment.destination_address}</p>
+              <p><strong>{tx("Your Consignment:")}</strong> {selectedShipment.title} ({selectedShipment.weight_kg} {tx("kg,")} {selectedShipment.volume_cbm} m³)</p>
+              <p><strong>{tx("Corridor:")}</strong> {selectedShipment.origin_address} → {selectedShipment.destination_address}</p>
             </div>
 
             {bookingError && (
@@ -693,14 +695,13 @@ export default function ShipperDashboard() {
             )}
 
             <div className="space-y-3">
-              <h4 className="text-xs font-bold text-slate-700 uppercase">Trucks going your way (cheapest share first)</h4>
+              <h4 className="text-xs font-bold text-slate-700 uppercase">{tx("Trucks going your way (cheapest share first)")}</h4>
               {options === null && (
-                <p className="text-xs text-slate-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Matching your route against every truck...</p>
+                <p className="text-xs text-slate-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {tx("Matching your route against every truck...")}</p>
               )}
               {options !== null && options.length === 0 && (
                 <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  No truck can take this shipment right now (wrong route, full, already locked, or goods that can&apos;t share a truck).
-                  It stays open, and you&apos;ll get a notification when a truck on this route is listed.
+                  {tx("No truck can take this shipment right now (wrong route, full, already locked, or goods that can't share a truck). It stays open, and you'll get a notification when a truck on this route is listed.")}
                 </p>
               )}
               {options?.map((o) => {
@@ -711,27 +712,27 @@ export default function ShipperDashboard() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-bold text-indigo-700">{o.pool_code}</span>
-                        {o.is_return_trip && <span className="ml-2 text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">Return run</span>}
-                        <h5 className="font-bold text-slate-900 text-sm">{o.corridor_name} · {o.trip_km} km</h5>
+                        {o.is_return_trip && <span className="ml-2 text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">{tx("Return run")}</span>}
+                        <h5 className="font-bold text-slate-900 text-sm">{o.corridor_name} · {o.trip_km} {tx("km")}</h5>
                         <p className="text-[11px] text-slate-500">
-                          Vehicle: {o.truck_type} ({o.registration_number}) · Driver: {o.driver_name || "TBA"}
+                          {tx("Vehicle:")} {o.truck_type} ({o.registration_number}{tx(") · Driver:")} {o.driver_name || "TBA"}
                           {o.departure ? ` · Leaves ${new Date(o.departure).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-xs text-slate-400 block">You pay for your space</span>
+                        <span className="text-xs text-slate-400 block">{tx("You pay for your space")}</span>
                         <span className="text-base font-extrabold text-emerald-600">{inr(o.your_share)}</span>
                         <span className="text-[10px] text-emerald-700 block font-medium">
-                          {o.saving > 0 ? `Save ${inr(o.saving)} vs a truck alone (${inr(o.solo_cost)})` : `Truck alone: ${inr(o.solo_cost)}`}
+                          {o.saving > 0 ? tx("Save {save} vs a truck alone ({solo})", { save: inr(o.saving), solo: inr(o.solo_cost) }) : tx("Truck alone: {solo}", { solo: inr(o.solo_cost) })}
                         </span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg p-2">
-                      <span>You use <strong>{Math.round((100 * o.your_share) / o.trip_cost)}%</strong> of the truck&apos;s trip ({inr(o.trip_cost)}); {o.shippers_after} shipper(s) on board</span>
-                      <span>Fill now <strong>{o.fill_now_pct}%</strong> → after you <strong>{o.fill_after_pct}%</strong></span>
+                      <span>{tx("You use")} <strong>{Math.round((100 * o.your_share) / o.trip_cost)}%</strong> {tx("of the truck's trip (")}{inr(o.trip_cost)}); {o.shippers_after} {tx("shipper(s) on board")}</span>
+                      <span>{tx("Fill now")} <strong>{o.fill_now_pct}%</strong> {tx("→ after you")} <strong>{o.fill_after_pct}%</strong></span>
                       <span title={Object.values(o.market_factors).join("\n")}>
-                        Today&apos;s market rate for this space: <strong>{inr(o.market_price)}</strong> (×{o.market_multiplier})
+                        {tx("Today's market rate for this space:")} <strong>{inr(o.market_price)}</strong> (×{o.market_multiplier})
                       </span>
                     </div>
 
@@ -741,15 +742,15 @@ export default function ShipperDashboard() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div className="text-[11px] text-slate-600 space-y-0.5">
-                        <p>Freight {inr(o.your_share)} + GST 12% {inr(gst)}{premium ? ` + insurance ${inr(premium)}` : ""} = <strong className="text-slate-900">{inr(o.your_share + gst + premium)}</strong></p>
-                        <p className="text-emerald-700 font-semibold flex items-center gap-1"><Leaf className="w-3.5 h-3.5 text-emerald-600" /> Pool saves {o.co2_saved_kg} kg CO₂</p>
+                        <p>{tx("Freight")} {inr(o.your_share)} {tx("+ GST 12%")} {inr(gst)}{premium ? ` + insurance ${inr(premium)}` : ""} = <strong className="text-slate-900">{inr(o.your_share + gst + premium)}</strong></p>
+                        <p className="text-emerald-700 font-semibold flex items-center gap-1"><Leaf className="w-3.5 h-3.5 text-emerald-600" /> {tx("Pool saves")} {o.co2_saved_kg} {tx("kg CO₂")}</p>
                       </div>
                       <button
                         disabled={bookingBusy !== null}
                         onClick={() => handleConfirmBooking(o.truck_id)}
                         className="text-xs font-bold px-4 py-2 rounded-xl transition bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white shadow flex items-center gap-1.5"
                       >
-                        {bookingBusy === o.truck_id && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Confirm &amp; Pay Share (Mock)
+                        {bookingBusy === o.truck_id && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {tx("Confirm & Pay Share (Mock)")}
                       </button>
                     </div>
                   </div>
@@ -764,18 +765,18 @@ export default function ShipperDashboard() {
       {ratingShipment && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Rate Delivery Experience</h3>
-            <p className="text-xs text-slate-500">Shipment #{ratingShipment.id}: {ratingShipment.title}</p>
+            <h3 className="text-base font-bold text-slate-900">{tx("Rate Delivery Experience")}</h3>
+            <p className="text-xs text-slate-500">{tx("Shipment #")}{ratingShipment.id}: {ratingShipment.title}</p>
 
             {reviewSubmitted ? (
               <div className="bg-emerald-50 text-emerald-800 p-4 rounded-xl text-center text-xs font-bold">
-                Thank you! Rating saved to transporter profile.
+                {tx("Thank you! Rating saved to transporter profile.")}
               </div>
             ) : (
               <form onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
                 {reviewError && <div className="p-2 rounded-lg bg-red-50 text-red-700 border border-red-200">{reviewError}</div>}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Star Rating</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Star Rating")}</label>
                   <div className="flex items-center gap-2">
                     {[1, 2, 3, 4, 5].map((st) => (
                       <button
@@ -791,12 +792,12 @@ export default function ShipperDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Feedback Comment</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Feedback Comment")}</label>
                   <textarea
                     rows={3}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Punctual driver, smooth handover..."
+                    placeholder={tx("Punctual driver, smooth handover...")}
                     className="w-full p-2.5 border border-slate-300 rounded-lg"
                   />
                 </div>
@@ -807,13 +808,13 @@ export default function ShipperDashboard() {
                     onClick={() => { setRatingShipment(null); setReviewError(""); }}
                     className="px-3 py-1.5 rounded-lg border text-slate-600"
                   >
-                    Cancel
+                    {tx("Cancel")}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
                   >
-                    Submit Rating
+                    {tx("Submit Rating")}
                   </button>
                 </div>
               </form>
@@ -826,32 +827,32 @@ export default function ShipperDashboard() {
       {disputeShipment && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Raise Claim / Dispute</h3>
-            <p className="text-xs text-slate-500">Consignment #{disputeShipment.id}: {disputeShipment.title}</p>
+            <h3 className="text-base font-bold text-slate-900">{tx("Raise Claim / Dispute")}</h3>
+            <p className="text-xs text-slate-500">{tx("Consignment #")}{disputeShipment.id}: {disputeShipment.title}</p>
 
             {disputeSubmitted ? (
               <div className="bg-emerald-50 text-emerald-800 p-4 rounded-xl text-center text-xs font-bold">
-                Claim registered! Admin operations desk has been notified.
+                {tx("Claim registered! Admin operations desk has been notified.")}
               </div>
             ) : (
               <form onSubmit={handleDisputeSubmit} className="space-y-3 text-xs">
                 {disputeError && <div className="p-2 rounded-lg bg-red-50 text-red-700 border border-red-200">{disputeError}</div>}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Dispute Type</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Dispute Type")}</label>
                   <select
                     value={disputeType}
                     onChange={(e) => setDisputeType(e.target.value)}
                     className="w-full p-2 border border-slate-300 rounded-lg bg-white"
                   >
-                    <option value="Damaged Goods">Damaged Goods in Transit</option>
-                    <option value="Severe Delivery Delay">Severe Delivery Delay (Penalty)</option>
-                    <option value="Missing Package Count">Missing Package Count</option>
-                    <option value="Vehicle Breakdown">Vehicle Breakdown</option>
+                    <option value="Damaged Goods">{tx("Damaged Goods in Transit")}</option>
+                    <option value="Severe Delivery Delay">{tx("Severe Delivery Delay (Penalty)")}</option>
+                    <option value="Missing Package Count">{tx("Missing Package Count")}</option>
+                    <option value="Vehicle Breakdown">{tx("Vehicle Breakdown")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Claim Amount (₹)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Claim Amount (₹)")}</label>
                   <input
                     type="number"
                     value={disputeAmount}
@@ -862,27 +863,27 @@ export default function ShipperDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Description & Evidence</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Description & Evidence")}</label>
                   <textarea
                     rows={3}
                     value={disputeDesc}
                     onChange={(e) => setDisputeDesc(e.target.value)}
-                    placeholder="Provide details of the damaged goods or late delay..."
+                    placeholder={tx("Provide details of the damaged goods or late delay...")}
                     className="w-full p-2 border border-slate-300 rounded-lg"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Evidence photo (optional)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{tx("Evidence photo (optional)")}</label>
                   {disputePhoto ? (
                     <div className="flex items-center gap-2">
-                      <img src={disputePhoto} alt="Evidence" className="h-16 w-24 object-cover rounded border" />
-                      <button type="button" onClick={() => setDisputePhoto(null)} className="text-red-600 text-[11px]">Remove</button>
+                      <img src={disputePhoto} alt={tx("Evidence")} className="h-16 w-24 object-cover rounded border" />
+                      <button type="button" onClick={() => setDisputePhoto(null)} className="text-red-600 text-[11px]">{tx("Remove")}</button>
                     </div>
                   ) : (
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 border border-dashed border-slate-300 rounded-lg hover:border-red-400">
-                      <Camera className="w-4 h-4 text-slate-500" /> Upload photo
+                      <Camera className="w-4 h-4 text-slate-500" /> {tx("Upload photo")}
                       <input type="file" accept="image/*" onChange={handleDisputePhoto} className="hidden" />
                     </label>
                   )}
@@ -894,13 +895,13 @@ export default function ShipperDashboard() {
                     onClick={() => { setDisputeShipment(null); setDisputeError(""); }}
                     className="px-3 py-1.5 rounded-lg border text-slate-600"
                   >
-                    Cancel
+                    {tx("Cancel")}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold"
                   >
-                    Submit Dispute to Admin
+                    {tx("Submit Dispute to Admin")}
                   </button>
                 </div>
               </form>
