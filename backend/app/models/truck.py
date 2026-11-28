@@ -11,7 +11,8 @@ class Truck(Base):
     transporter_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
     truck_type = Column(String, nullable=False)  # e.g., "Tata Ace", "14-ft Canter", "32-ft Container"
-    registration_number = Column(String, unique=True, index=True, nullable=False)
+    # Not unique: the same vehicle can be listed again for its return run
+    registration_number = Column(String, index=True, nullable=False)
     
     # Capacity constraints
     max_weight_kg = Column(Float, nullable=False)
@@ -31,6 +32,10 @@ class Truck(Base):
 
     available_date = Column(DateTime(timezone=True), nullable=False)
     rate_per_km = Column(Float, default=35.0)  # in INR
+    driver_name = Column(String, nullable=True)
+    driver_phone = Column(String, nullable=True)
+    # An empty run back home: cheaper for shippers, so the trucker doesn't drive empty
+    is_return_trip = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

@@ -23,6 +23,10 @@ from app.schemas.recurring import GenerateResponse, RecurringCreate, RecurringRe
 from app.services import recurring as rec_service
 from app.services.route_matching import RouteMatchingService
 
+from app.api.deps import require_roles, owner_id_for
+from app.models.user import User, UserRole
+import secrets
+
 router = APIRouter()
 
 _COPY = ("goods_type", "weight_kg", "volume_cbm", "length_cm", "width_cm", "height_cm", "is_perishable",
@@ -57,12 +61,14 @@ async def _get(db: AsyncSession, recurring_id: int) -> RecurringShipment:
 
 
 @router.post("/", response_model=RecurringResponse)
-async def create_recurring(payload: RecurringCreate, shipper_id: int = Query(default=1, description="Shipper user id"),
+async def create_recurring(payload: RecurringCreate,
+                           shipper_id: Optional[int] = Query(default=None, description="Admins only: for this shipper"),
+                           user: User = Depends(require_roles(UserRole.SHIPPER, UserRole.ADMIN)),
                            db: AsyncSession = Depends(get_db)):
     """Save a repeat booking. Nothing is posted until POST /recurring/generate runs."""
     data = payload.model_dump()
     data["weekdays"] = ",".join(payload.weekdays) if payload.weekdays else None
-    r = RecurringShipment(shipper_id=shipper_id, active=True, **data)
+    r = RecurringShipment(shipper_id=owner_id_for(user, shipper_id, "recurring shipments"), active=True, **data)
     db.add(r)
     await db.commit()
     await db.refresh(r)
@@ -81,9 +87,13 @@ async def get_recurring(recurring_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/{recurring_id}/stop", response_model=RecurringResponse)
-async def stop_recurring(recurring_id: int, db: AsyncSession = Depends(get_db)):
+async def stop_recurring(recurring_id: int,
+                         user: User = Depends(require_roles(UserRole.SHIPPER, UserRole.ADMIN)),
+                         db: AsyncSession = Depends(get_db)):
     """Stop future repeats. Shipments already posted stay as they are."""
     r = await _get(db, recurring_id)
+    if user.role != UserRole.ADMIN and r.shipper_id != user.id:
+        raise HTTPException(status_code=403, detail="This recurring shipment belongs to another shipper")
     r.active = False
     await db.commit()
     await db.refresh(r)
@@ -95,6 +105,7 @@ async def generate(
     from_date: Optional[date] = Query(default=None, description="Default: today (IST)"),
     to_date: Optional[date] = Query(default=None, description="Default: 6 days after from_date"),
     auto_join: bool = Query(default=True, description="Put each new shipment into a matching open pool if one has room"),
+    user: User = Depends(require_roles(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -124,7 +135,8 @@ async def generate(
                 continue
             win = rec_service.delivery_window(_as_dict(r), day)
             s = Shipment(shipper_id=r.shipper_id, recurring_id=r.id, title=f"{r.title} ({day:%a %d %b})",
-                         status=ShipmentStatus.POSTED, **{k: getattr(r, k) for k in _COPY}, **win)
+                         status=ShipmentStatus.POSTED, delivery_otp=f"{secrets.randbelow(9000) + 1000}",
+                         **{k: getattr(r, k) for k in _COPY}, **win)
             db.add(s)
             await db.flush()
             await db.refresh(s)  # read back as stored, so its times compare like the other rows

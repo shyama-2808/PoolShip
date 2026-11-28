@@ -1,6 +1,6 @@
 from enum import Enum
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 
@@ -38,6 +38,11 @@ class Pool(Base):
 
     # Route polyline encoded or geojson
     route_geometry = Column(String, nullable=True)
+
+    pool_code = Column(String, nullable=True)       # e.g. POOL-BEN-CHE-01
+    corridor_name = Column(String, nullable=True)   # e.g. Bangalore → Chennai
+    # Stops the truck makes, as JSON: [{name, lat, lng, type: PICKUP|DROP|CHECKPOINT, completed}]
+    waypoints_json = Column(Text, nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 

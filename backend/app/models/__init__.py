@@ -4,6 +4,7 @@ from app.models.truck import Truck
 from app.models.pool import Pool, PoolStatus
 from app.models.tracking import TrackingEvent
 from app.models.recurring import RecurringShipment
+from app.models.trust import Rating, Dispute, Notification
 
 __all__ = [
     "User",
@@ -15,5 +16,8 @@ __all__ = [
     "PoolStatus",
     "TrackingEvent",
     "RecurringShipment",
+    "Rating",
+    "Dispute",
+    "Notification",
 ]
 

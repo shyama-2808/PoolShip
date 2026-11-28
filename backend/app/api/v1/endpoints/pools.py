@@ -16,6 +16,8 @@ from app.services.capacity_optimizer import CapacityOptimizer, ShipmentItem, Tru
 from app.services.cost_splitter import CostSplitter
 from app.services.carbon_calculator import CarbonCalculator
 from app.services.route_matching import RouteMatchingService
+from app.api.deps import require_roles
+from app.models.user import User, UserRole
 
 router = APIRouter()
 
@@ -168,6 +170,7 @@ async def simulate_pool_optimization(
 @router.post("/", response_model=PoolResponse)
 async def create_pool(
     payload: PoolCreate,
+    user: User = Depends(require_roles(UserRole.TRANSPORTER, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -184,6 +187,8 @@ async def create_pool(
     Use POST /pools/optimize first to preview.
     """
     truck = await _get_truck(db, payload.truck_id)
+    if user.role != UserRole.ADMIN and truck.transporter_id != user.id:
+        raise HTTPException(status_code=403, detail="This truck belongs to another transporter")
     shipments = await _get_shipments(db, payload.shipment_ids) if payload.shipment_ids else []
 
     taken = [s.id for s in shipments if s.pool_id is not None or s.status not in _JOINABLE]
@@ -210,6 +215,7 @@ async def create_pool(
     db.add(pool)
     await db.flush()  # gives the pool its id
     _apply_plan(pool, shipments, plan)
+    _refresh_ui_fields(pool, truck, shipments)
 
     await db.commit()
     return await _load_pool(db, pool.id)
@@ -230,6 +236,14 @@ def _apply_plan(pool: Pool, shipments: List[Shipment], plan: Dict[str, Any]) -> 
         s.pool_id = pool.id
         s.status = ShipmentStatus.POOLED
         s.allocated_cost = plan["cost_by_id"][s.id]
+
+
+def _refresh_ui_fields(pool: Pool, truck: Truck, shipments: List[Shipment]) -> None:
+    """Pool code, corridor name and the truck's stop list, used by the website."""
+    from app.services import ui_views
+    pool.pool_code = pool.pool_code or ui_views.pool_code(pool.id, truck)
+    pool.corridor_name = pool.corridor_name or ui_views.corridor_name(truck)
+    ui_views.set_waypoints(pool, ui_views.build_waypoints(truck, shipments, ui_views.get_waypoints(pool)))
 
 
 def _as_route(x: Any) -> Dict[str, Any]:
@@ -281,6 +295,7 @@ async def join_open_pool(db: AsyncSession, shipment: Shipment) -> Dict[str, Any]
         if plan["load"]["unpacked_items"]:
             continue
         _apply_plan(pool, members, plan)
+        _refresh_ui_fields(pool, truck, members)
         return {"pool_id": pool.id, "reason": f"joined pool {pool.id} on truck {truck.id}"}
     return {"pool_id": None,
             "reason": ("no open pool has a truck going this way in time, with room, "

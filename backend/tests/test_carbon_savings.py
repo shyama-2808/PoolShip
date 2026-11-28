@@ -143,6 +143,8 @@ class TestSavedPoolCarbon(unittest.TestCase):
                 yield db
 
         app.dependency_overrides[get_db] = override_db
+        from tests._auth import act_as_admin
+        act_as_admin()
 
     @classmethod
     def tearDownClass(cls):
