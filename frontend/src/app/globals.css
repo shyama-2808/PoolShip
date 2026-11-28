@@ -9,14 +9,222 @@
 
 html {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip; /* clip, not hidden, so the sticky navbar keeps working */
+  scroll-behavior: smooth;
 }
 
 body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip; /* clip, not hidden, so the sticky navbar keeps working */
   color: var(--foreground);
   background: var(--background);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  /* soft colour wash behind every page */
+  background-image:
+    radial-gradient(900px 500px at 100% -10%, rgba(14, 165, 233, 0.07), transparent 60%),
+    radial-gradient(700px 400px at -10% 30%, rgba(16, 185, 129, 0.05), transparent 60%);
+  background-attachment: fixed;
 }
 
+::selection {
+  background: rgba(14, 165, 233, 0.25);
+}
+
+/* Slim scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+@layer components {
+  /* ---------- Page entrance ---------- */
+  /* Stagger the direct sections of a page so it builds in, not pops in */
+  main > div > * {
+    animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  main > div > *:nth-child(2) { animation-delay: 60ms; }
+  main > div > *:nth-child(3) { animation-delay: 120ms; }
+  main > div > *:nth-child(4) { animation-delay: 180ms; }
+  main > div > *:nth-child(5) { animation-delay: 240ms; }
+  main > div > *:nth-child(n + 6) { animation-delay: 300ms; }
+
+  /* ---------- Cards ---------- */
+  main .bg-white.rounded-2xl.border,
+  main .bg-white.rounded-xl.border {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+  main .bg-white.rounded-2xl.border:hover {
+    box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.15);
+    border-color: #cbd5e1;
+  }
+
+  /* KPI / stat tiles: lift, coloured top edge, glow */
+  .stat-tile {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .stat-tile::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--tile, #0ea5e9), transparent);
+  }
+  .stat-tile::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 120px;
+    height: 120px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, var(--tile, #0ea5e9), transparent 70%);
+    opacity: 0.08;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .stat-tile:hover {
+    transform: translateY(-3px);
+  }
+  .stat-tile:hover::after {
+    opacity: 0.16;
+    transform: scale(1.15);
+  }
+  .tile-sky { --tile: #0ea5e9; }
+  .tile-emerald { --tile: #10b981; }
+  .tile-indigo { --tile: #6366f1; }
+  .tile-amber { --tile: #f59e0b; }
+  .tile-teal { --tile: #14b8a6; }
+  .tile-slate { --tile: #475569; }
+
+  /* ---------- Page header banner ---------- */
+  .page-header {
+    position: relative;
+    overflow: hidden;
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    border: 1px solid #e2e8f0;
+    background:
+      radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--accent, #0ea5e9) 14%, transparent), transparent 70%),
+      linear-gradient(135deg, #ffffff 0%, color-mix(in srgb, var(--accent, #0ea5e9) 5%, #ffffff) 100%);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .page-header::after {
+    /* faint route-dots pattern in the corner */
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    background-image: radial-gradient(color-mix(in srgb, var(--accent, #0ea5e9) 30%, transparent) 1px, transparent 1px);
+    background-size: 14px 14px;
+    -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.6), transparent);
+    mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.6), transparent);
+    pointer-events: none;
+  }
+  .page-header > * {
+    position: relative;
+    z-index: 1;
+  }
+  .accent-sky { --accent: #0ea5e9; }
+  .accent-indigo { --accent: #6366f1; }
+  .accent-emerald { --accent: #10b981; }
+  .accent-purple { --accent: #a855f7; }
+  .accent-amber { --accent: #f59e0b; }
+
+  .icon-tile {
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent, #0ea5e9) 70%, transparent);
+  }
+
+  /* ---------- Progress bars & bar charts grow in ---------- */
+  main .h-full.rounded-full[style*="width"] {
+    transform-origin: left center;
+    animation: grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: 0.2s;
+  }
+  main [class*="rounded-t"][style*="height"] {
+    transform-origin: bottom center;
+    animation: grow-y 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: 0.25s;
+  }
+
+  /* ---------- Buttons get a tactile press ---------- */
+  main button:not(:disabled):active,
+  main a.rounded-xl:active {
+    transform: scale(0.98);
+  }
+
+  /* ---------- Gradient text for the hero ---------- */
+  .text-gradient {
+    background: linear-gradient(90deg, #0284c7, #0ea5e9 40%, #10b981);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-x 6s ease infinite;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  /* end on "none" so fixed-position modals inside a section still cover the screen */
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes gradient-x {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+@keyframes drive {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@keyframes dash {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -20px) scale(1.08); }
+  66% { transform: translate(-20px, 15px) scale(0.95); }
+}
+@keyframes ping-soft {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.animate-float { animation: float 5s ease-in-out infinite; }
+.animate-road { animation: road 0.6s linear infinite; }
+.animate-truck-bob { animation: truck-bob 0.35s ease-in-out infinite; }
+.story-caption { animation: fade-up 0.4s ease both; }
+
+@keyframes road {
+  to { stroke-dashoffset: 32; }
+}
+@keyframes truck-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+.animate-blob { animation: blob 14s ease-in-out infinite; }
+.animate-dash { animation: dash 1.2s linear infinite; }
+.animate-ping-soft { animation: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
