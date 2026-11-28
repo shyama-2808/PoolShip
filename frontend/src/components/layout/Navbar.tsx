@@ -76,8 +76,8 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs w-full max-w-full">
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 xl:gap-4">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <div className="bg-sky-600 text-white p-1.5 rounded-lg font-bold flex items-center justify-center shadow-xs">
+        <Link href="/" className="group flex items-center gap-2 shrink-0">
+          <div className="bg-gradient-to-br from-sky-500 to-blue-700 text-white p-1.5 rounded-lg font-bold flex items-center justify-center shadow-md shadow-sky-600/30 transition group-hover:rotate-[-6deg] group-hover:scale-105">
             <Truck className="w-5 h-5" />
           </div>
           <span className="text-lg xl:text-xl font-black tracking-tight text-slate-900 whitespace-nowrap">
