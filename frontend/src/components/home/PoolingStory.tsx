@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Leaf, Pause, Play, RotateCcw } from "lucide-react";
 
+import { useTx } from "@/lib/i18n";
 /**
  * A looping, self-explaining animation of freight pooling:
  * one truck drives a highway, picks up three small businesses' parcels,
@@ -36,6 +37,7 @@ const SCENES = [
 const SCENE_MS = 2600;
 
 export default function PoolingStory() {
+  const tx = useTx();
   const [scene, setScene] = useState(0);
   const [playing, setPlaying] = useState(true);
 
@@ -63,23 +65,23 @@ export default function PoolingStory() {
       {/* Caption */}
       <div className="px-5 pt-5 flex items-start justify-between gap-3">
         <div key={scene} className="story-caption min-h-[52px]">
-          <p className="text-base sm:text-lg font-black text-slate-900">{s.title}</p>
-          <p className="text-sm text-slate-500">{s.text}</p>
+          <p className="text-base sm:text-lg font-black text-slate-900">{tx(s.title)}</p>
+          <p className="text-sm text-slate-500">{tx(s.text)}</p>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => setPlaying((p) => !p)}
             className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
-            aria-label={playing ? "Pause animation" : "Play animation"}
-            title={playing ? "Pause" : "Play"}
+            aria-label={playing ? tx("Pause animation") : tx("Play animation")}
+            title={playing ? tx("Pause") : tx("Play")}
           >
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
           <button
             onClick={() => { setScene(0); setPlaying(true); }}
             className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
-            aria-label="Restart animation"
-            title="Restart"
+            aria-label={tx("Restart animation")}
+            title={tx("Restart")}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -88,7 +90,7 @@ export default function PoolingStory() {
 
       {/* Scene */}
       <svg viewBox="0 66 800 172" className="w-full block" role="img"
-        aria-label="A truck drives along a highway, picks up parcels from three businesses, and their costs are split by space used">
+        aria-label={tx("A truck drives along a highway, picks up parcels from three businesses, and their costs are split by space used")}>
         {/* sky + hills */}
         <defs>
           <linearGradient id="storySky" x1="0" y1="0" x2="0" y2="1">
@@ -110,12 +112,12 @@ export default function PoolingStory() {
         <g>
           <rect x="22" y="140" width="3" height="48" fill="#64748b" />
           <path d="M25 140 h26 l-6 8 l6 8 h-26 z" fill="#0ea5e9" />
-          <text x="22" y="132" fontSize="12" fontWeight="700" fill="#475569">Bangalore</text>
+          <text x="22" y="132" fontSize="12" fontWeight="700" fill="#475569">{tx("Bangalore")}</text>
         </g>
         <g>
           <rect x="772" y="140" width="3" height="48" fill="#64748b" />
           <path d="M775 140 h-26 l6 8 l-6 8 h26 z" fill="#10b981" />
-          <text x="778" y="132" fontSize="12" fontWeight="700" fill="#475569" textAnchor="end">Chennai</text>
+          <text x="778" y="132" fontSize="12" fontWeight="700" fill="#475569" textAnchor="end">{tx("Chennai")}</text>
         </g>
 
         {/* the three businesses, each with its parcel waiting outside */}
@@ -127,7 +129,7 @@ export default function PoolingStory() {
               <rect x={sh.x - 34} y={118} width="52" height="40" rx="3" fill="#fff" stroke="#cbd5e1" />
               <path d={`M${sh.x - 38} 120 L${sh.x - 8} 98 L${sh.x + 22} 120 Z`} fill={sh.color} />
               <rect x={sh.x - 14} y={136} width="12" height="22" fill={sh.soft} stroke="#cbd5e1" />
-              <text x={sh.x - 8} y={84} fontSize="12" fontWeight="700" fill="#334155" textAnchor="middle">{sh.name}</text>
+              <text x={sh.x - 8} y={84} fontSize="12" fontWeight="700" fill="#334155" textAnchor="middle">{tx(sh.name)}</text>
               {/* parcel: sits by the road, then hops into the truck */}
               <g
                 style={{
@@ -141,7 +143,7 @@ export default function PoolingStory() {
                 <line x1={sh.x + 34} y1={160} x2={sh.x + 34} y2={184} stroke="#ffffff" strokeOpacity="0.6" strokeWidth="2" />
               </g>
               <text x={sh.x + 34} y={155} fontSize="10" fontWeight="700" fill="#64748b" textAnchor="middle"
-                style={{ opacity: picked ? 0 : 1, transition: "opacity .4s" }}>{sh.kg} kg</text>
+                style={{ opacity: picked ? 0 : 1, transition: "opacity .4s" }}>{sh.kg} {tx("kg")}</text>
             </g>
           );
         })}
@@ -178,8 +180,8 @@ export default function PoolingStory() {
       <div className="px-5 pb-5 pt-3 space-y-3">
         <div>
           <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
-            <span>Truck space used</span>
-            <span className={fillPct >= 80 ? "text-emerald-600" : "text-slate-700"}>{fillPct}% full</span>
+            <span>{tx("Truck space used")}</span>
+            <span className={fillPct >= 80 ? "text-emerald-600" : "text-slate-700"}>{fillPct}{tx("% full")}</span>
           </div>
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
             {SHIPPERS.map((sh, i) => (
@@ -192,24 +194,24 @@ export default function PoolingStory() {
         <div className={`grid grid-cols-3 gap-2 transition-all duration-500 ${showSplit ? "opacity-100 translate-y-0" : "opacity-40"}`}>
           {SHIPPERS.map((sh) => (
             <div key={sh.name} className="rounded-xl border px-2.5 py-2" style={{ borderColor: sh.color + "55", background: sh.soft }}>
-              <p className="text-[11px] font-bold text-slate-700 truncate">{sh.name}</p>
+              <p className="text-[11px] font-bold text-slate-700 truncate">{tx(sh.name)}</p>
               <p className="text-base font-black text-slate-900 leading-tight">{showSplit ? inr(share(sh.kg)) : "…"}</p>
               <p className="text-[10px] text-slate-500">
-                {showSplit ? <>instead of <span className="line-through">{inr(TRIP_COST)}</span></> : `${Math.round((sh.kg / CAPACITY_KG) * 100)}% of the truck`}
+                {showSplit ? <>{tx("instead of")} <span className="line-through">{inr(TRIP_COST)}</span></> : tx("{n}% of the truck", { n: Math.round((sh.kg / CAPACITY_KG) * 100) })}
               </p>
             </div>
           ))}
         </div>
 
         <div className={`flex items-center justify-center gap-2 text-sm font-bold rounded-xl py-2 transition-all duration-500 ${showSplit || scene === 4 ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-400"}`}>
-          <Leaf className="w-4 h-4" /> {CO2_SAVED_KG} kg CO₂ saved: 2 fewer trucks on the road
+          <Leaf className="w-4 h-4" /> {CO2_SAVED_KG} {tx("kg CO₂ saved: 2 fewer trucks on the road")}
         </div>
 
         {/* scene dots */}
         <div className="flex justify-center gap-1.5">
           {SCENES.map((_, i) => (
             <button key={i} onClick={() => { setScene(i); setPlaying(false); }}
-              aria-label={`Show step ${i + 1}`}
+              aria-label={tx("Show step {n}", { n: i + 1 })}
               className={`h-1.5 rounded-full transition-all ${i === scene ? "w-6 bg-sky-600" : "w-1.5 bg-slate-300 hover:bg-slate-400"}`} />
           ))}
         </div>

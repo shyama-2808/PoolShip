@@ -17,7 +17,9 @@ import { store as mockStore } from "@/lib/store";
 import { translations, Locale } from "@/locales/translations";
 import PoolingStory from "@/components/home/PoolingStory";
 
+import { useTx } from "@/lib/i18n";
 export default function HomePage() {
+  const tx = useTx();
   const [weight, setWeight] = useState(1500); // 1.5 tons
   const [distance, setDistance] = useState(350); // 350 km (e.g. Bangalore -> Chennai)
   const [lang, setLang] = useState<Locale>("en");
@@ -57,16 +59,16 @@ export default function HomePage() {
                 <span className="animate-ping-soft absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              Truck sharing for small businesses
+              {tx("Truck sharing for small businesses")}
             </div>
 
-            <h1 className="text-4xl sm:text-5xl xl:text-6xl font-black text-slate-900 tracking-tight leading-[1.05]">
-              Share a truck.<br />
-              Pay for <span className="text-gradient whitespace-nowrap">your space</span> only.
+            <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-[1.1]">
+              {tx("Share a truck.")}<br />
+              {tx("Pay for")} <span className="text-gradient whitespace-nowrap">{tx("your space")}</span> {tx("only.")}
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
-              Small loads going the same way ride together in one truck. Everyone pays less, and fewer trucks means less pollution.
+              {tx("Small loads going the same way ride together in one truck. Everyone pays less, and fewer trucks means less pollution.")}
             </p>
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
@@ -74,21 +76,21 @@ export default function HomePage() {
                 href="/shipper"
                 className="group bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-sky-600/25 hover:shadow-sky-600/40 transition flex items-center gap-2"
               >
-                <Package className="w-4 h-4" /> I want to send goods
+                <Package className="w-4 h-4" /> {tx("I want to send goods")}
                 <ArrowRight className="w-4 h-4 transition group-hover:translate-x-1" />
               </Link>
               <Link
                 href="/transporter"
                 className="bg-white hover:bg-slate-50 text-slate-700 font-bold px-6 py-3.5 rounded-xl border border-slate-300 shadow-sm hover:shadow transition flex items-center gap-2"
               >
-                <Truck className="w-4 h-4 text-indigo-600" /> I own a truck
+                <Truck className="w-4 h-4 text-indigo-600" /> {tx("I own a truck")}
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-slate-500 font-medium">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Verified businesses</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Live tracking</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> GST invoice</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {tx("Verified businesses")}</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {tx("Live tracking")}</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {tx("GST invoice")}</span>
             </div>
           </div>
 
@@ -109,7 +111,7 @@ export default function HomePage() {
               <div className={`${bg} ${c} p-2.5 rounded-xl shrink-0`}><Icon className="w-5 h-5" /></div>
               <div className="text-left">
                 <p className={`text-xl sm:text-2xl font-black ${c} leading-none`}>{v}</p>
-                <p className="text-xs text-slate-500 mt-1 font-medium">{l}</p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">{tx(l)}</p>
               </div>
             </div>
           ))}
@@ -119,8 +121,8 @@ export default function HomePage() {
       {/* Who are you? Three plain steps for each kind of user */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-2">
-          <span className="text-xs uppercase tracking-wider font-bold text-sky-600">Getting started</span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Pick what fits you</h2>
+          <span className="text-xs uppercase tracking-wider font-bold text-sky-600">{tx("Getting started")}</span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">{tx("Pick what fits you")}</h2>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -163,8 +165,8 @@ export default function HomePage() {
                   <card.Icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className={`text-[11px] font-bold uppercase tracking-wider ${card.text}`}>{card.tag}</p>
-                  <h3 className="text-lg font-black text-slate-900">{card.who}</h3>
+                  <p className={`text-[11px] font-bold uppercase tracking-wider ${card.text}`}>{tx(card.tag)}</p>
+                  <h3 className="text-lg font-black text-slate-900">{tx(card.who)}</h3>
                 </div>
               </div>
 
@@ -173,8 +175,8 @@ export default function HomePage() {
                   <li key={st.t} className="flex gap-3">
                     <span className={`shrink-0 w-7 h-7 rounded-full bg-gradient-to-br ${card.grad} text-white text-xs font-black flex items-center justify-center`}>{i + 1}</span>
                     <div>
-                      <p className="font-bold text-slate-900 text-sm">{st.t}</p>
-                      <p className="text-xs text-slate-500">{st.d}</p>
+                      <p className="font-bold text-slate-900 text-sm">{tx(st.t)}</p>
+                      <p className="text-xs text-slate-500">{tx(st.d)}</p>
                     </div>
                   </li>
                 ))}
@@ -189,12 +191,12 @@ export default function HomePage() {
         </div>
 
         <p className="text-center text-xs text-slate-500">
-          Running the platform?{" "}
+          {tx("Running the platform?")}{" "}
           <Link href="/admin" className="font-bold text-emerald-600 hover:underline inline-flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" /> Open the admin desk
+            <ShieldCheck className="w-3.5 h-3.5" /> {tx("Open the admin desk")}
           </Link>
-          {" "}· Just looking?{" "}
-          <Link href="/login" className="font-bold text-sky-600 hover:underline">Try a demo account</Link>
+          {" "}{tx("· Just looking?")}{" "}
+          <Link href="/login" className="font-bold text-sky-600 hover:underline">{tx("Try a demo account")}</Link>
         </p>
       </section>
 
@@ -204,17 +206,17 @@ export default function HomePage() {
           <div className="p-8 md:col-span-6 space-y-6">
             <div>
               <span className="text-xs uppercase tracking-wider font-bold text-sky-600 bg-sky-50 px-2.5 py-1 rounded-md">
-                Try it
+                {tx("Try it")}
               </span>
-              <h2 className="text-2xl font-bold text-slate-900 mt-2">How much would you save?</h2>
-              <p className="text-xs text-slate-500 mt-1">Move the sliders.</p>
+              <h2 className="text-2xl font-bold text-slate-900 mt-2">{tx("How much would you save?")}</h2>
+              <p className="text-xs text-slate-500 mt-1">{tx("Move the sliders.")}</p>
             </div>
 
             <div className="space-y-4">
               <div>
                 <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>Your load</span>
-                  <span className="text-sky-600 font-bold">{weight} kg</span>
+                  <span>{tx("Your load")}</span>
+                  <span className="text-sky-600 font-bold">{weight} {tx("kg")}</span>
                 </div>
                 <input
                   type="range"
@@ -224,14 +226,14 @@ export default function HomePage() {
                   value={weight}
                   onChange={(e) => setWeight(Number(e.target.value))}
                   className="w-full accent-sky-600"
-                  aria-label="Your load in kg"
+                  aria-label={tx("Your load in kg")}
                 />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>Distance</span>
-                  <span className="text-sky-600 font-bold">{distance} km</span>
+                  <span>{tx("Distance")}</span>
+                  <span className="text-sky-600 font-bold">{distance} {tx("km")}</span>
                 </div>
                 <input
                   type="range"
@@ -241,7 +243,7 @@ export default function HomePage() {
                   value={distance}
                   onChange={(e) => setDistance(Number(e.target.value))}
                   className="w-full accent-sky-600"
-                  aria-label="Distance in km"
+                  aria-label={tx("Distance in km")}
                 />
               </div>
             </div>
@@ -249,7 +251,7 @@ export default function HomePage() {
             {/* How much of the 4-ton truck this shipment takes */}
             <div className="space-y-1.5">
               <div className="flex justify-between text-[11px] font-semibold text-slate-500">
-                <span className="flex items-center gap-1"><Truck className="w-3.5 h-3.5 text-sky-600" /> Your space in a 4-ton truck</span>
+                <span className="flex items-center gap-1"><Truck className="w-3.5 h-3.5 text-sky-600" /> {tx("Your space in a 4-ton truck")}</span>
                 <span className="text-sky-600">{sharePct}%</span>
               </div>
               <div className="relative h-9 w-full rounded-xl bg-slate-100 border border-slate-200 overflow-hidden">
@@ -258,11 +260,11 @@ export default function HomePage() {
                   style={{ width: `${(weight / 4000) * 100}%` }}
                 />
                 <div className="absolute inset-0 flex items-center justify-between px-3 text-[11px] font-bold">
-                  <span className="text-white drop-shadow-sm">You</span>
-                  <span className="text-slate-500">Other shippers</span>
+                  <span className="text-white drop-shadow-sm">{tx("You")}</span>
+                  <span className="text-slate-500">{tx("Other shippers")}</span>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-400">Your price = trip cost × your share of the truck.</p>
+              <p className="text-[11px] text-slate-400">{tx("Your price = trip cost × your share of the truck.")}</p>
             </div>
           </div>
 
@@ -270,11 +272,11 @@ export default function HomePage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
-                  <p className="text-xs text-slate-400">Whole truck alone</p>
+                  <p className="text-xs text-slate-400">{tx("Whole truck alone")}</p>
                   <p className="text-xl font-bold text-red-400 line-through mt-1 tabular-nums">₹{fullTruckCost.toLocaleString("en-IN")}</p>
                 </div>
                 <div className="bg-sky-950/60 p-4 rounded-xl border border-sky-600/40">
-                  <p className="text-xs text-sky-300">You pay with PoolShip</p>
+                  <p className="text-xs text-sky-300">{tx("You pay with PoolShip")}</p>
                   <p className="text-2xl font-black text-emerald-400 mt-1 tabular-nums">₹{pooledShare.toLocaleString("en-IN")}</p>
                 </div>
               </div>
@@ -282,15 +284,15 @@ export default function HomePage() {
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-300 flex items-center gap-1.5">
-                    <TrendingUp className="w-4 h-4 text-emerald-400" /> You save
+                    <TrendingUp className="w-4 h-4 text-emerald-400" /> {tx("You save")}
                   </span>
                   <span className="font-bold text-emerald-400 tabular-nums">₹{savings.toLocaleString("en-IN")} ({Math.round((savings / fullTruckCost) * 100)}%)</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-300 flex items-center gap-1.5">
-                    <Leaf className="w-4 h-4 text-emerald-400" /> CO₂ avoided
+                    <Leaf className="w-4 h-4 text-emerald-400" /> {tx("CO₂ avoided")}
                   </span>
-                  <span className="font-bold text-emerald-400 tabular-nums">{co2AvoidedKg} kg</span>
+                  <span className="font-bold text-emerald-400 tabular-nums">{co2AvoidedKg} {tx("kg")}</span>
                 </div>
               </div>
             </div>
@@ -299,7 +301,7 @@ export default function HomePage() {
               href="/shipper"
               className="w-full text-center bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-bold py-3 rounded-xl transition text-sm shadow-lg shadow-emerald-500/20"
             >
-              Send my goods →
+              {tx("Send my goods →")}
             </Link>
           </div>
         </div>
