@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Activity, ArrowRight, MapPin, Truck } from "lucide-react";
 import { useStore } from "@/lib/useStore";
 
+import { useTx } from "@/lib/i18n";
 // Colour for each status chip, so a moving load stands out from one still waiting
 const STATUS_STYLE: Record<string, string> = {
   IN_TRANSIT: "bg-amber-100 text-amber-800 border-amber-200",
@@ -13,6 +14,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 /** Pick a shipment to track: the shipper's own, or the loads on the transporter's trucks. */
 export default function TrackingIndex() {
+  const tx = useTx();
   const store = useStore();
   const list = store.getShipments().filter((s) => s.pool_id);
   return (
@@ -22,13 +24,13 @@ export default function TrackingIndex() {
           <Activity className="w-5 h-5" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Live Tracking</h1>
-          <p className="text-sm text-slate-500">Pick a consignment to see its truck on the map and its delivery timeline.</p>
+          <h1 className="text-2xl font-black text-slate-900">{tx("Live Tracking")}</h1>
+          <p className="text-sm text-slate-500">{tx("Pick a consignment to see its truck on the map and its delivery timeline.")}</p>
         </div>
       </div>
       {list.length === 0 && (
         <p className="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-500">
-          Nothing on a truck yet. Book a truck share first; it shows up here.
+          {tx("Nothing on a truck yet. Book a truck share first; it shows up here.")}
         </p>
       )}
       <div className="space-y-3">
@@ -51,7 +53,7 @@ export default function TrackingIndex() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 truncate">#{s.id} {s.title}</span>
                   <span className={`shrink-0 text-[11px] font-bold border px-2 py-0.5 rounded-full ${STATUS_STYLE[s.status] || "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                    {s.status.replace("_", " ")}
+                    {tx(s.status.replace(/_/g, " "))}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 truncate">

@@ -22,9 +22,11 @@ import {
 import dynamic from "next/dynamic";
 import { store, Shipment, Pool, Truck as TruckType, User } from "@/lib/store";
 
+import { useTx } from "@/lib/i18n";
 const RouteMap = dynamic(() => import("@/components/map/RouteMap"), { ssr: false });
 
 export default function TrackingPage(_props: any) {
+  const tx = useTx();
   const tt = useT();
   const routeParams = useParams();
   const [shipment, setShipment] = useState<Shipment | null>(null);
@@ -141,8 +143,8 @@ export default function TrackingPage(_props: any) {
   if (!shipment) {
     return (
       <div className="max-w-4xl mx-auto py-16 text-center text-slate-500 space-y-3">
-        <p>{store.ready ? "This shipment isn't in your account (or doesn't exist)." : "Loading consignment data..."}</p>
-        <Link href="/tracking" className="text-sky-600 font-bold hover:underline">See all your shipments</Link>
+        <p>{store.ready ? tx("This shipment isn't in your account (or doesn't exist).") : tx("Loading consignment data...")}</p>
+        <Link href="/tracking" className="text-sky-600 font-bold hover:underline">{tx("See all your shipments")}</Link>
       </div>
     );
   }
@@ -158,31 +160,31 @@ export default function TrackingPage(_props: any) {
       {/* Top Breadcrumb & Status */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <Link href={me?.role === "TRANSPORTER" ? "/transporter" : "/shipper"} className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1 transition">
-          <ArrowLeft className="w-4 h-4" /> Back to {me?.role === "TRANSPORTER" ? "My Fleet" : "My Shipments"}
+          <ArrowLeft className="w-4 h-4" /> {tx("Back to")} {me?.role === "TRANSPORTER" ? tx("My Fleet") : tx("My Shipments")}
         </Link>
         <span className="text-xs bg-slate-100 text-slate-600 font-mono px-2.5 py-1 rounded">
-          Tracking ID: PS-TRK-{shipment.id}
+          {tx("Tracking ID: PS-TRK-")}{shipment.id}
         </span>
       </div>
 
       {/* Hero Overview */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-6">
         <div className="space-y-1">
-          <span className="text-xs font-bold text-sky-600 uppercase tracking-wider">Live Pooled Consignment</span>
+          <span className="text-xs font-bold text-sky-600 uppercase tracking-wider">{tx("Live Pooled Consignment")}</span>
           <h1 className="text-2xl font-black text-slate-900">{shipment.title}</h1>
           <p className="text-xs text-slate-500">
-            Pool: <strong className="text-slate-800">{pool?.pool_code || "POOL-PENDING"}</strong> · Corridor: {pool?.corridor_name || `${shipment.origin_address.split(",")[0]} → ${shipment.destination_address.split(",")[0]}`}
+            {tx("Pool:")} <strong className="text-slate-800">{pool?.pool_code || tx("POOL-PENDING")}</strong> {tx("· Corridor:")} {pool?.corridor_name || `${shipment.origin_address.split(",")[0]} → ${shipment.destination_address.split(",")[0]}`}
           </p>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <span className="text-xs text-slate-400 block">Current Status</span>
+            <span className="text-xs text-slate-400 block">{tx("Current Status")}</span>
             <span className={`text-sm font-black px-3 py-1 rounded-full inline-block mt-0.5 ${shipment.status === "DELIVERED" ? "bg-emerald-100 text-emerald-800" :
               shipment.status === "IN_TRANSIT" ? "bg-amber-100 text-amber-800 animate-pulse" :
                 shipment.status === "POOLED" ? "bg-sky-100 text-sky-800" : "bg-purple-100 text-purple-800"
               }`}>
-              {shipment.status === "IN_TRANSIT" ? "🚛 In Transit (Highway)" : shipment.status}
+              {shipment.status === "IN_TRANSIT" ? tx("🚛 In Transit (Highway)") : shipment.status}
             </span>
           </div>
         </div>
@@ -193,21 +195,21 @@ export default function TrackingPage(_props: any) {
         <div className="p-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <Navigation className="w-4 h-4 text-emerald-400" />
-            <span className="font-bold">Route Map (OpenStreetMap) · truck shown at its last check-in</span>
+            <span className="font-bold">{tx("Route Map (OpenStreetMap) · truck shown at its last check-in")}</span>
           </div>
-          <span className="text-slate-400">Total Distance: {pool?.total_distance_km ?? "-"} km</span>
+          <span className="text-slate-400">{tx("Total Distance:")} {pool?.total_distance_km ?? "-"} {tx("km")}</span>
         </div>
 
         {eta && (
           <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 text-xs flex flex-wrap gap-4">
-            <span>ETA at your drop: <strong className="text-sky-300">{myEta ? new Date(myEta.eta).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "-"}</strong></span>
+            <span>{tx("ETA at your drop:")} <strong className="text-sky-300">{myEta ? new Date(myEta.eta).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "-"}</strong></span>
             {myEta && (
               <span className={`font-bold ${myEta.delay_flag === "late" ? "text-red-400" : myEta.delay_flag === "at_risk" ? "text-amber-300" : "text-emerald-300"}`}>
-                {myEta.delay_flag === "late" ? "⚠ Likely late" : myEta.delay_flag === "at_risk" ? "⚠ At risk (under 2 h to spare)" : "✓ On time"}
-                {myEta.minutes_to_spare != null ? ` (${Math.round(myEta.minutes_to_spare / 60)} h ${myEta.minutes_to_spare >= 0 ? "to spare" : "late"})` : ""}
+                {myEta.delay_flag === "late" ? tx("⚠ Likely late") : myEta.delay_flag === "at_risk" ? tx("⚠ At risk (under 2 h to spare)") : tx("✓ On time")}
+                {myEta.minutes_to_spare != null ? ` (${Math.round(myEta.minutes_to_spare / 60)} h ${myEta.minutes_to_spare >= 0 ? tx("to spare") : "late"})` : ""}
               </span>
             )}
-            <span className="text-slate-400">Traffic: time-of-day estimate (live traffic needs a paid maps API)</span>
+            <span className="text-slate-400">{tx("Traffic: time-of-day estimate (live traffic needs a paid maps API)")}</span>
           </div>
         )}
         <RouteMap waypoints={waypoints as any} />
@@ -234,12 +236,12 @@ export default function TrackingPage(_props: any) {
                   </h3>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${wp.completed ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-400"
                     }`}>
-                    {wp.completed ? "Checked In" : "Pending"}
+                    {wp.completed ? tx("Checked In") : tx("Pending")}
                   </span>
                 </div>
                 <p className="text-slate-500">
-                  {wp.type === "PICKUP" ? "Consignment pallet loaded into shared cargo hold." :
-                    wp.type === "DROP" ? "Final destination warehouse delivery point." : "Highway corridor toll plaza check."}
+                  {wp.type === "PICKUP" ? tx("Consignment pallet loaded into shared cargo hold.") :
+                    wp.type === "DROP" ? tx("Final destination warehouse delivery point.") : tx("Highway corridor toll plaza check.")}
                 </p>
               </div>
             ))}
@@ -252,15 +254,15 @@ export default function TrackingPage(_props: any) {
                 <Truck className="w-4 h-4" />
               </div>
               <div>
-                <p className="font-bold text-slate-900">{truck ? `${truck.driver_name || "Driver"} (${truck.truck_type})` : "No truck assigned yet"}</p>
-                <p className="text-slate-500">{truck ? `Reg: ${truck.registration_number} · Phone: ${truck.driver_phone || "-"}` : "Book a truck share to see the driver here."}</p>
+                <p className="font-bold text-slate-900">{truck ? `${truck.driver_name || tx("Driver")} (${truck.truck_type})` : tx("No truck assigned yet")}</p>
+                <p className="text-slate-500">{truck ? `Reg: ${truck.registration_number} · Phone: ${truck.driver_phone || "-"}` : tx("Book a truck share to see the driver here.")}</p>
               </div>
             </div>
             <a
               href={truck?.driver_phone ? `tel:${truck.driver_phone.replace(/\s/g, "")}` : undefined}
               className="bg-white hover:bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg font-semibold text-slate-800 transition"
             >
-              Call Driver
+              {tx("Call Driver")}
             </a>
           </div>
         </div>
@@ -271,17 +273,17 @@ export default function TrackingPage(_props: any) {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <h2 className="text-base font-bold">Digital Proof of Delivery (POD)</h2>
+                <h2 className="text-base font-bold">{tx("Digital Proof of Delivery (POD)")}</h2>
               </div>
               {shipment.delivery_otp && (
-                <span className="text-[10px] bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded font-mono font-bold" title="Give this code to the receiver; the driver needs it at the drop">
-                  Your OTP: {shipment.delivery_otp}
+                <span className="text-[10px] bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded font-mono font-bold" title={tx("Give this code to the receiver; the driver needs it at the drop")}>
+                  {tx("Your OTP:")} {shipment.delivery_otp}
                 </span>
               )}
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              To guarantee zero cargo loss in shared pools, the driver cannot mark the goods delivered without the receiver's secure OTP and digital signature.
+              {tx("To guarantee zero cargo loss in shared pools, the driver cannot mark the goods delivered without the receiver's secure OTP and digital signature.")}
             </p>
 
             {podStatusMsg && (
@@ -296,41 +298,41 @@ export default function TrackingPage(_props: any) {
               <div className="bg-emerald-950/50 border border-emerald-500/40 p-4 rounded-xl space-y-3 text-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-emerald-400 font-bold">
-                    <CheckCircle2 className="w-4 h-4" /> Handover Completed &amp; Verified
+                    <CheckCircle2 className="w-4 h-4" /> {tx("Handover Completed & Verified")}
                   </div>
                   <span className="text-[10px] bg-emerald-900 text-emerald-200 px-2 py-0.5 rounded font-mono font-bold">
-                    OTP verified
+                    {tx("OTP verified")}
                   </span>
                 </div>
                 <p className="text-slate-300">
-                  Delivered on {shipment.delivered_at ? new Date(shipment.delivered_at).toLocaleDateString("en-IN") : new Date().toLocaleDateString("en-IN")}. Consignee signature, photo evidence, and OTP archived into audit ledger.
+                  {tx("Delivered on")} {shipment.delivered_at ? new Date(shipment.delivered_at).toLocaleDateString("en-IN") : new Date().toLocaleDateString("en-IN")}{tx(". Consignee signature, photo evidence, and OTP archived into audit ledger.")}
                 </p>
 
                 {/* E-Way Bill Number Badge */}
                 <div className="bg-slate-800/80 px-3 py-2 rounded-lg border border-slate-700 flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-slate-400">E-Way Bill Number:</span>
-                  <span className="font-bold text-sky-400 tracking-wider">{shipment.eway_bill_number || "-"} <span className="text-slate-500">(demo)</span></span>
+                  <span className="text-slate-400">{tx("E-Way Bill Number:")}</span>
+                  <span className="font-bold text-sky-400 tracking-wider">{shipment.eway_bill_number || "-"} <span className="text-slate-500">{tx("(demo)")}</span></span>
                 </div>
 
                 {/* POD Evidence Previews */}
                 <div className="pt-2 border-t border-slate-800 grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-slate-400 block mb-1">Consignee Signature</span>
+                    <span className="text-[10px] text-slate-400 block mb-1">{tx("Consignee Signature")}</span>
                     {shipment.proof_signature && shipment.proof_signature.startsWith("data:") ? (
-                      <img src={shipment.proof_signature} alt="Signature" className="h-12 w-full bg-white rounded border border-slate-700 object-contain p-1" />
+                      <img src={shipment.proof_signature} alt={tx("Signature")} className="h-12 w-full bg-white rounded border border-slate-700 object-contain p-1" />
                     ) : (
                       <div className="h-12 w-full bg-slate-800 text-[10px] text-slate-400 flex items-center justify-center rounded border border-slate-700">
-                        Digital Signature Archived
+                        {tx("Digital Signature Archived")}
                       </div>
                     )}
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block mb-1">Unloading Proof Photo</span>
+                    <span className="text-[10px] text-slate-400 block mb-1">{tx("Unloading Proof Photo")}</span>
                     {shipment.proof_photo ? (
-                      <img src={shipment.proof_photo} alt="Dropoff Photo" className="h-12 w-full bg-slate-800 rounded border border-slate-700 object-cover" />
+                      <img src={shipment.proof_photo} alt={tx("Dropoff Photo")} className="h-12 w-full bg-slate-800 rounded border border-slate-700 object-cover" />
                     ) : (
                       <div className="h-12 w-full bg-slate-800 text-[10px] text-slate-400 flex items-center justify-center rounded border border-slate-700">
-                        Physical Inspection OK
+                        {tx("Physical Inspection OK")}
                       </div>
                     )}
                   </div>
@@ -341,18 +343,18 @@ export default function TrackingPage(_props: any) {
                   target="_blank"
                   className="inline-block mt-1 w-full text-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-2 rounded-lg text-xs transition shadow-sm"
                 >
-                  Open GST Invoice (save as PDF) &rarr;
+                  {tx("Open GST Invoice (save as PDF) →")}
                 </Link>
               </div>
             ) : !canDeliver ? (
               <div className="bg-slate-800/70 border border-slate-700 p-4 rounded-xl text-xs text-slate-300 space-y-2">
-                <p className="font-bold text-white">How delivery works</p>
-                <p>Share the OTP above with the person receiving the goods. At the drop, the driver enters it with the receiver&apos;s signature or an unloading photo. Only then is the shipment marked delivered.</p>
-                <p className="text-slate-400">Status now: {shipment.status.replace("_", " ")}</p>
+                <p className="font-bold text-white">{tx("How delivery works")}</p>
+                <p>{tx("Share the OTP above with the person receiving the goods. At the drop, the driver enters it with the receiver's signature or an unloading photo. Only then is the shipment marked delivered.")}</p>
+                <p className="text-slate-400">{tx("Status now:")} {tx(shipment.status.replace(/_/g, " "))}</p>
               </div>
             ) : pool?.status !== "IN_TRANSIT" ? (
               <div className="bg-slate-800/70 border border-slate-700 p-4 rounded-xl text-xs text-slate-300">
-                Start the trip on your fleet page (Start Transit) before recording this delivery.
+                {tx("Start the trip on your fleet page (Start Transit) before recording this delivery.")}
               </div>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs">
@@ -365,12 +367,12 @@ export default function TrackingPage(_props: any) {
                     maxLength={4}
                     value={enteredOtp}
                     onChange={(e) => setEnteredOtp(e.target.value)}
-                    placeholder="Ask the receiver for the 4-digit code"
+                    placeholder={tx("Ask the receiver for the 4-digit code")}
                     className="w-full bg-slate-800 border border-slate-700 text-white px-3 py-2.5 rounded-lg font-mono text-center tracking-widest text-sm focus:outline-none focus:border-sky-500"
                     required
                   />
                   <span className="text-[10px] text-slate-400 mt-1 block">
-                    (Receiver gives this code to the driver upon unloading cargo)
+                    {tx("(Receiver gives this code to the driver upon unloading cargo)")}
                   </span>
                 </div>
 
@@ -378,7 +380,7 @@ export default function TrackingPage(_props: any) {
                 <div>
                   <div className="flex items-center justify-between text-slate-300 font-semibold mb-1">
                     <span className="flex items-center gap-1">
-                      <Camera className="w-3.5 h-3.5 text-emerald-400" /> Unloading / Handover Photo Proof
+                      <Camera className="w-3.5 h-3.5 text-emerald-400" /> {tx("Unloading / Handover Photo Proof")}
                     </span>
                     {podPhoto && (
                       <button
@@ -386,40 +388,40 @@ export default function TrackingPage(_props: any) {
                         onClick={() => setPodPhoto(null)}
                         className="text-[10px] text-red-400 hover:text-red-300"
                       >
-                        Remove
+                        {tx("Remove")}
                       </button>
                     )}
                   </div>
 
                   {podPhoto ? (
                     <div className="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-800 p-1">
-                      <img src={podPhoto} alt="POD Preview" className="w-full h-24 object-cover rounded" />
+                      <img src={podPhoto} alt={tx("POD Preview")} className="w-full h-24 object-cover rounded" />
                       <div className="text-[10px] text-emerald-400 font-medium text-center mt-1">
-                        &check; Photo attached
+                        {tx("✓ Photo attached")}
                       </div>
                     </div>
                   ) : (
                     <label className="cursor-pointer flex flex-col items-center justify-center p-2.5 border border-dashed border-slate-700 hover:border-sky-500 rounded-lg bg-slate-800/60 transition text-center">
                       <Camera className="w-4 h-4 text-slate-400 mb-1" />
-                      <span className="text-[10px] text-slate-300 font-medium">Take or upload a photo</span>
+                      <span className="text-[10px] text-slate-300 font-medium">{tx("Take or upload a photo")}</span>
                       <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
                     </label>
                   )}
-                  <span className="text-[10px] text-slate-400 block mt-1">Accepts cargo condition photo or receiver handover snap</span>
+                  <span className="text-[10px] text-slate-400 block mt-1">{tx("Accepts cargo condition photo or receiver handover snap")}</span>
                 </div>
 
                 {/* Digital Signature Pad */}
                 <div>
                   <div className="flex items-center justify-between text-slate-300 font-semibold mb-1">
                     <span className="flex items-center gap-1">
-                      <PenTool className="w-3.5 h-3.5 text-sky-400" /> Consignee Digital Signature
+                      <PenTool className="w-3.5 h-3.5 text-sky-400" /> {tx("Consignee Digital Signature")}
                     </span>
                     <button
                       type="button"
                       onClick={clearSignature}
                       className="text-[10px] text-slate-400 hover:text-white flex items-center gap-1"
                     >
-                      <RotateCcw className="w-3 h-3" /> Clear
+                      <RotateCcw className="w-3 h-3" /> {tx("Clear")}
                     </button>
                   </div>
                   <div className="bg-white rounded-lg overflow-hidden border border-slate-700">
@@ -437,10 +439,10 @@ export default function TrackingPage(_props: any) {
                       onTouchEnd={stopDrawing}
                     />
                   </div>
-                  <span className="text-[10px] text-slate-400 block mt-1">Sign above using mouse or touch</span>
+                  <span className="text-[10px] text-slate-400 block mt-1">{tx("Sign above using mouse or touch")}</span>
                 </div>
 
-                <span className="text-[10px] text-slate-400 block">Signature or photo is required as proof.</span>
+                <span className="text-[10px] text-slate-400 block">{tx("Signature or photo is required as proof.")}</span>
                 <button
                   type="submit"
                   disabled={busy || (!hasSignature && !podPhoto)}
