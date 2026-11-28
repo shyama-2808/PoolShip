@@ -16,6 +16,7 @@ import {
   Calendar
 } from "lucide-react";
 import { store, Pool, Analytics } from "@/lib/store";
+import PageGuide from "@/components/layout/PageGuide";
 
 export default function CarbonSavingsDashboard() {
   const tt = useT();
@@ -49,16 +50,16 @@ export default function CarbonSavingsDashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header accent-emerald flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="bg-emerald-600 text-white p-2 rounded-xl">
+            <div className="icon-tile bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-2 rounded-xl">
               <Leaf className="w-5 h-5" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.carbonTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Quantifying environmental impact of Part-Truckload (PTL) consolidation against solitary dedicated truck baseline.
+            How much pollution pooling saved, compared with every shipper hiring their own truck.
           </p>
         </div>
 
@@ -69,9 +70,15 @@ export default function CarbonSavingsDashboard() {
         </div>
       </div>
 
+      <PageGuide id="carbon" accent="emerald" steps={[
+        { title: "See the total", text: "The tiles add up CO₂, diesel and trees saved." },
+        { title: "Learn the maths", text: "The dark box shows the three simple formulas." },
+        { title: "Check each truck", text: "The list below shows the savings per pooled truck." },
+      ]} />
+
       {/* KPI Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+        <div className="stat-tile tile-emerald bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-bold uppercase tracking-wider">{tt.totalCo2}</span>
             <Leaf className="w-4 h-4 text-emerald-600" />
@@ -80,7 +87,7 @@ export default function CarbonSavingsDashboard() {
           <span className="text-xs text-slate-500">Across {analytics?.platform_metrics.total_pools ?? pools.length} consolidated pools</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+        <div className="stat-tile tile-sky bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-bold uppercase tracking-wider">{tt.dieselSaved}</span>
             <Fuel className="w-4 h-4 text-sky-600" />
@@ -89,7 +96,7 @@ export default function CarbonSavingsDashboard() {
           <span className="text-xs text-slate-500">Based on 0.28 L/km diesel truck baseline</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+        <div className="stat-tile tile-teal bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-bold uppercase tracking-wider">Trees Equivalent</span>
             <TreePine className="w-4 h-4 text-teal-600" />
@@ -98,7 +105,7 @@ export default function CarbonSavingsDashboard() {
           <span className="text-xs text-slate-500">Annual carbon absorption offset</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+        <div className="stat-tile tile-indigo bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-bold uppercase tracking-wider">Emission Reduction</span>
             <TrendingDown className="w-4 h-4 text-indigo-600" />
@@ -111,24 +118,24 @@ export default function CarbonSavingsDashboard() {
       {/* Methodology & Calculation Formula Banner */}
       <div className="bg-gradient-to-r from-emerald-950 to-slate-900 text-white rounded-2xl p-6 space-y-4">
         <h3 className="text-base font-bold text-emerald-300 flex items-center gap-2">
-          <Globe2 className="w-5 h-5" /> How PoolShip Quantifies Green Freight Savings
+          <Globe2 className="w-5 h-5" /> How we count the savings
         </h3>
         <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-          In typical Indian logistics, 3 independent MSMEs shipping 800 kg each from Bangalore to Chennai book 3 separate partially-empty trucks, driving a combined 3 × 350 km = 1,050 km. With PoolShip, one single truck handles the consolidated load along the same corridor in 365 km (with minor detour pickups).
+          Example: 3 shops each send 800 kg from Bangalore to Chennai. Alone, that is 3 trucks and 1,050 km. Pooled, it is 1 truck and about 365 km.
         </p>
 
         <div className="grid md:grid-cols-3 gap-4 pt-2 text-xs">
           <div className="bg-white/10 p-3 rounded-xl">
-            <span className="text-emerald-400 font-bold block">1. Avoided Distance</span>
-            <span className="text-slate-200">Avoided km = (Distance × Shippers) - Pooled km</span>
+            <span className="text-emerald-400 font-bold block">1. Km saved</span>
+            <span className="text-slate-200">(km × shippers) − km of the shared trip</span>
           </div>
           <div className="bg-white/10 p-3 rounded-xl">
-            <span className="text-emerald-400 font-bold block">2. Fuel Conserved</span>
-            <span className="text-slate-200">Diesel Saved = Avoided km × 0.28 L/km</span>
+            <span className="text-emerald-400 font-bold block">2. Diesel saved</span>
+            <span className="text-slate-200">km saved × 0.28 litres per km</span>
           </div>
           <div className="bg-white/10 p-3 rounded-xl">
-            <span className="text-emerald-400 font-bold block">3. CO₂ Prevented</span>
-            <span className="text-slate-200">CO₂ (kg) = Diesel Saved × 2.68 kg/L</span>
+            <span className="text-emerald-400 font-bold block">3. CO₂ saved</span>
+            <span className="text-slate-200">diesel saved × 2.68 kg per litre</span>
           </div>
         </div>
       </div>
