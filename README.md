@@ -92,7 +92,8 @@ Open http://localhost:3000 and log in. **Every demo account's password is `pools
 | admin@poolship.in | Admin | KYC approvals, disputes, analytics charts, reset demo data |
 
 Fresh demo data before presenting: Admin page → "Reset demo data", or stop the backend and run
-`.venv\Scripts\python scriptseset_demo.py` in `backend`.
+`.venv\Scripts\python scripts
+eset_demo.py` in `backend`.
 
 If the backend is not running, the website still works in **offline demo mode** (sample data kept in
 the browser, amber banner at the top).
