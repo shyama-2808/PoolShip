@@ -20,6 +20,18 @@ import {
   MessageSquare
 } from "lucide-react";
 import { store, User, Dispute, Pool, Shipment, Truck as TruckType, Analytics } from "@/lib/store";
+import PageGuide from "@/components/layout/PageGuide";
+
+// One colour per pool status so the bar chart reads at a glance
+const STATUS_BAR: Record<string, string> = {
+  OPEN: "from-slate-500 to-slate-300",
+  MATCHED: "from-sky-600 to-sky-400",
+  OPTIMIZED: "from-violet-600 to-violet-400",
+  LOCKED: "from-indigo-600 to-indigo-400",
+  IN_TRANSIT: "from-amber-500 to-amber-300",
+  COMPLETED: "from-emerald-600 to-emerald-400",
+  CANCELLED: "from-rose-500 to-rose-300",
+};
 
 const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 
@@ -62,7 +74,12 @@ export default function AdminDashboard() {
   const avgUtilization = Math.round(m?.average_truck_utilization_pct ?? 0);
   const topRoutes = analytics?.top_routes || [];
   const maxRoute = Math.max(1, ...topRoutes.map((r) => r.shipments));
-  const byStatus = Object.entries(m?.pools_by_status || {});
+  // Offline mode has no pools_by_status, so count the pools we already have
+  const byStatus = Object.entries(
+    m?.pools_by_status && Object.keys(m.pools_by_status).length
+      ? m.pools_by_status
+      : pools.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.status]: (acc[p.status] || 0) + 1 }), {})
+  );
   const maxStatus = Math.max(1, ...byStatus.map(([, n]) => n));
 
   const handleApproveKyc = async (userId: number) => {
@@ -93,16 +110,16 @@ export default function AdminDashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
       {/* Top Header */}
-      <div className="border-b border-slate-200 pb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header accent-emerald flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="bg-emerald-600 text-white p-2 rounded-xl font-bold">
+            <div className="icon-tile bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-2 rounded-xl font-bold">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.adminTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Oversee KYC/GSTIN verification, resolve freight damage disputes, and analyze fleet efficiency metrics.
+            Approve new businesses, settle damage claims, and see how the platform is doing.
           </p>
         </div>
 
@@ -122,9 +139,15 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      <PageGuide id="admin" accent="emerald" steps={[
+        { title: "Check the numbers", text: "The tiles show pools, truck fill, CO₂ and money saved." },
+        { title: "Approve businesses", text: "New shippers can't book until you approve their GSTIN." },
+        { title: "Settle claims", text: "Open a damage claim, add a note, approve or reject it." },
+      ]} />
+
       {/* Analytics KPI Ribbon (Feature 13) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+        <div className="stat-tile tile-slate bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Total Consolidations (Pools)</p>
           <p className="text-3xl font-black text-slate-900">{m?.total_pools ?? pools.length}</p>
           <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
@@ -132,13 +155,13 @@ export default function AdminDashboard() {
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+        <div className="stat-tile tile-sky bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Avg. Fleet Fill Rate</p>
           <p className="text-3xl font-black text-sky-600">{avgUtilization}%</p>
           <span className="text-xs text-slate-500">average over all pools (engine packing)</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+        <div className="stat-tile tile-emerald bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">CO₂ Reductions (DEFRA)</p>
           <p className="text-3xl font-black text-emerald-600">{Math.round(totalCo2Kg)} kg</p>
           <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
@@ -146,7 +169,7 @@ export default function AdminDashboard() {
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+        <div className="stat-tile tile-indigo bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Est. MSME Freight Saved</p>
           <p className="text-3xl font-black text-indigo-600">{inr(totalSpendSaved)}</p>
           <span className="text-xs text-slate-500">vs each shipper hiring a truck alone · {m?.total_shipments_pooled ?? 0} pooled consignments</span>
@@ -304,7 +327,7 @@ export default function AdminDashboard() {
             <div key={r.route} className="text-xs space-y-1">
               <div className="flex justify-between"><span className="font-semibold text-slate-800">{r.route}</span><span>{r.shipments} shipments · {r.pools} pools · {Math.round(r.co2_saved_kg)} kg CO₂</span></div>
               <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-                <div className="bg-sky-600 h-full rounded-full" style={{ width: `${(100 * r.shipments) / maxRoute}%` }} />
+                <div className="bg-gradient-to-r from-sky-500 to-cyan-400 h-full rounded-full" style={{ width: `${(100 * r.shipments) / maxRoute}%` }} />
               </div>
             </div>
           ))}
@@ -315,14 +338,14 @@ export default function AdminDashboard() {
             {byStatus.map(([st, n]) => (
               <div key={st} className="flex-1 flex flex-col items-center justify-end h-full">
                 <span className="text-xs font-bold text-slate-700">{n}</span>
-                <div className="w-full bg-indigo-500 rounded-t" style={{ height: `${(100 * n) / maxStatus}%` }} />
+                <div className={`w-full rounded-t-lg bg-gradient-to-t ${STATUS_BAR[st] || "from-indigo-600 to-indigo-400"} shadow-sm`} style={{ height: `${(100 * n) / maxStatus}%` }} />
               </div>
             ))}
           </div>
           <div className="flex gap-4 text-[10px] text-slate-500">
             {byStatus.map(([st]) => <span key={st} className="flex-1 text-center">{st.replace("_", " ")}</span>)}
           </div>
-          <p className="text-xs text-slate-500">Freight booked: <strong>{inr(m?.freight_booked_inr ?? 0)}</strong> · {m?.shippers ?? "-"} shippers, {m?.transporters ?? "-"} transporters</p>
+          <p className="text-xs text-slate-500">Freight booked: <strong>{inr(m?.freight_booked_inr ?? 0)}</strong> · {m?.shippers ?? users.filter((u) => u.role === "SHIPPER").length} shippers, {m?.transporters ?? users.filter((u) => u.role === "TRANSPORTER").length} transporters</p>
         </div>
       </div>
 
@@ -343,7 +366,7 @@ export default function AdminDashboard() {
                   <span className="font-bold text-indigo-600">{p.overall_utilization_pct}%</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-indigo-600 h-full rounded-full" style={{ width: `${p.overall_utilization_pct}%` }} />
+                  <div className="bg-gradient-to-r from-indigo-600 to-violet-400 h-full rounded-full" style={{ width: `${p.overall_utilization_pct}%` }} />
                 </div>
               </div>
             </div>
