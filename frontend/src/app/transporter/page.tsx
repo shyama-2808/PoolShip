@@ -17,9 +17,15 @@ import {
   ArrowRight,
   ShieldCheck,
   PackageCheck,
-  Star
+  Star,
+  Lock,
+  Loader2
 } from "lucide-react";
-import { mockStore, Truck as TruckType, Pool, Shipment, User } from "@/lib/mockStore";
+import { store, Truck as TruckType, Pool, Shipment, User } from "@/lib/store";
+import { geocode } from "@/lib/geo";
+
+const ACTIVE = ["OPEN", "OPTIMIZED", "LOCKED", "IN_TRANSIT"];
+const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 import { translations, Locale } from "@/locales/translations";
 
 export default function TransporterDashboard() {
@@ -33,6 +39,13 @@ export default function TransporterDashboard() {
   const [ratingShipment, setRatingShipment] = useState<Shipment | null>(null);
   const [starCount, setStarCount] = useState(5);
   const [ratingComment, setRatingComment] = useState("");
+  const [ratingError, setRatingError] = useState("");
+  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const flash = (ok: boolean, text: string) => {
+    setToast({ ok, text });
+    setTimeout(() => setToast(null), 5000);
+  };
 
   // Form state for adding new truck
   const [newTruckData, setNewTruckData] = useState({
@@ -49,7 +62,7 @@ export default function TransporterDashboard() {
     destination_city: "Hyderabad",
     dest_lat: 17.3850,
     dest_lng: 78.4867,
-    available_date: "2026-11-28T06:00:00Z",
+    available_date: new Date(Date.now() + 2 * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16),
     rate_per_km: 36,
     driver_name: "Raghavendra Rao",
     driver_phone: "+91 94490 88776",
@@ -58,24 +71,32 @@ export default function TransporterDashboard() {
 
   useEffect(() => {
     const update = () => {
-      setCurrentUser(mockStore.getCurrentUser());
-      setTrucks(mockStore.getTrucks());
-      setPools(mockStore.getPools());
-      setShipments(mockStore.getShipments());
-      setLang(mockStore.getLanguage());
+      setCurrentUser(store.getCurrentUser());
+      setTrucks(store.getTrucks());
+      setPools(store.getPools());
+      setShipments(store.getShipments());
+      setLang(store.getLanguage());
     };
     update();
-    const unsub = mockStore.subscribe(update);
+    const unsub = store.subscribe(update);
     return () => unsub();
   }, []);
 
   const t = translations[lang] || translations.en;
 
-  const handleCreateTruck = (e: React.FormEvent) => {
+  const handleCreateTruck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
-    mockStore.createTruck({
-      transporter_id: currentUser.id,
+    setBusy(true);
+    // Typing a city moves its map point (built-in list of places, then OpenStreetMap)
+    const o = await geocode(newTruckData.origin_city);
+    const d = await geocode(newTruckData.destination_city);
+    if (!o || !d) {
+      setBusy(false);
+      flash(false, `Couldn't find ${!o ? newTruckData.origin_city : newTruckData.destination_city} on the map.`);
+      return;
+    }
+    const res = await store.createTruck({
       truck_type: newTruckData.truck_type,
       registration_number: newTruckData.registration_number,
       max_weight_kg: Number(newTruckData.max_weight_kg),
@@ -84,42 +105,53 @@ export default function TransporterDashboard() {
       width_cm: Number(newTruckData.width_cm),
       height_cm: Number(newTruckData.height_cm),
       origin_city: newTruckData.origin_city,
-      origin_lat: newTruckData.origin_lat,
-      origin_lng: newTruckData.origin_lng,
+      origin_lat: o.lat,
+      origin_lng: o.lng,
       destination_city: newTruckData.destination_city,
-      dest_lat: newTruckData.dest_lat,
-      dest_lng: newTruckData.dest_lng,
-      available_date: newTruckData.available_date,
+      dest_lat: d.lat,
+      dest_lng: d.lng,
+      available_date: new Date(newTruckData.available_date).toISOString(),
       rate_per_km: Number(newTruckData.rate_per_km),
       driver_name: newTruckData.driver_name,
       driver_phone: newTruckData.driver_phone,
       is_return_trip: newTruckData.is_return_trip,
     });
+    setBusy(false);
+    if (!res.ok) return flash(false, res.message);
     setShowAddTruckModal(false);
+    flash(true, `Truck listed on ${newTruckData.origin_city} → ${newTruckData.destination_city}. Shippers on this route can book it now.`);
   };
 
-  const handleSubmitShipperRating = (e: React.FormEvent) => {
+  const handleSubmitShipperRating = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser || !ratingShipment) return;
-    mockStore.addRating({
-      pool_id: ratingShipment.pool_id || 1,
-      from_user_id: currentUser.id,
-      to_user_id: ratingShipment.shipper_id,
+    const res = await store.addRating({
+      shipment_id: ratingShipment.id,
       rating: starCount,
       comment: ratingComment || "Punctual handover and packaging compliant with highway cargo standards.",
     });
+    if (!res.ok) {
+      setRatingError(res.message);
+      return;
+    }
     setRatingShipment(null);
     setRatingComment("");
+    setRatingError("");
     setStarCount(5);
+    flash(true, "Review saved to the shipper's profile.");
   };
 
-  const handleUpdateStatus = (poolId: number, status: Pool["status"]) => {
-    mockStore.updatePoolStatus(poolId, status);
+  const handleUpdateStatus = async (poolId: number, status: Pool["status"]) => {
+    const res = await store.updatePoolStatus(poolId, status);
+    flash(res.ok, res.message);
   };
 
-  const handleToggleWaypoint = (poolId: number, idx: number, completed: boolean) => {
-    mockStore.updateWaypoint(poolId, idx, completed);
+  const handleToggleWaypoint = async (poolId: number, idx: number, completed: boolean) => {
+    const res = await store.updateWaypoint(poolId, idx, completed);
+    if (!res.ok) flash(false, res.message);
   };
+
+  const myTrucks = trucks.filter((tr) => currentUser?.role === "ADMIN" || tr.transporter_id === currentUser?.id);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -137,6 +169,12 @@ export default function TransporterDashboard() {
           </p>
         </div>
 
+        {toast && (
+          <div className={`w-full p-3 rounded-xl text-sm border ${toast.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>
+            {toast.text}
+          </div>
+        )}
+
         <button
           onClick={() => setShowAddTruckModal(true)}
           className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow transition flex items-center gap-2"
@@ -147,9 +185,17 @@ export default function TransporterDashboard() {
 
       {/* Fleet Grid */}
       <div className="grid lg:grid-cols-2 gap-6">
-        {trucks.map((truck) => {
-          const pool = pools.find((p) => p.truck_id === truck.id);
+        {myTrucks.length === 0 && (
+          <div className="lg:col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">
+            You haven&apos;t listed a truck yet. Click &quot;{t.listTruck}&quot; to add one.
+          </div>
+        )}
+        {myTrucks.map((truck) => {
+          // The truck's current trip, or its last finished one
+          const truckPools = pools.filter((p) => p.truck_id === truck.id);
+          const pool = truckPools.find((p) => ACTIVE.includes(p.status)) || truckPools[truckPools.length - 1];
           const pooledShipments = pool ? shipments.filter((s) => pool.shipment_ids.includes(s.id)) : [];
+          const allDelivered = pooledShipments.length > 0 && pooledShipments.every((s) => s.status === "DELIVERED");
           const weightPct = Math.round((truck.booked_weight_kg / truck.max_weight_kg) * 100);
           const volPct = Math.round((truck.booked_volume_cbm / truck.max_volume_cbm) * 100);
           const isHighFill = weightPct >= 75 || volPct >= 75;
@@ -230,7 +276,7 @@ export default function TransporterDashboard() {
                   <div className="flex items-center justify-between font-bold text-slate-700">
                     <span>Consolidated Loads ({pooledShipments.length} Shippers):</span>
                     <span className="text-emerald-600 font-bold">
-                      Revenue: ₹{pool ? Math.round(pool.total_trip_cost).toLocaleString() : (truck.booked_weight_kg * 4).toLocaleString()}
+                      Revenue: {pool ? inr(pool.total_trip_cost) : inr(0)}
                     </span>
                   </div>
 
@@ -242,10 +288,19 @@ export default function TransporterDashboard() {
                         <div key={s.id} className="pt-1.5 flex items-center justify-between text-[11px]">
                           <div>
                             <span className="font-semibold text-slate-800">{s.title}</span>
-                            <span className="text-slate-400 block">{s.weight_kg} kg · OTP: {s.delivery_otp}</span>
+                            <span className="text-slate-400 block">{s.weight_kg} kg · {s.status === "DELIVERED" ? "Delivered ✓" : s.status.replace("_", " ")} · OTP held by receiver</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900">₹{s.allocated_cost?.toLocaleString()}</span>
+                            <span className="font-bold text-slate-900">{s.allocated_cost ? inr(s.allocated_cost) : "-"}</span>
+                            {pool?.status === "IN_TRANSIT" && s.status !== "DELIVERED" && (
+                              <Link
+                                href={`/tracking/${s.id}`}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"
+                                title="Enter the receiver's OTP and signature/photo"
+                              >
+                                <PackageCheck className="w-3 h-3" /> Deliver
+                              </Link>
+                            )}
                             <button
                               onClick={() => setRatingShipment(s)}
                               className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition"
@@ -267,16 +322,18 @@ export default function TransporterDashboard() {
                       <Navigation className="w-3.5 h-3.5 text-sky-600" /> Highway Stop Waypoints:
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {pool.waypoints.slice(0, 4).map((wp, idx) => (
+                      {pool.waypoints.map((wp, idx) => (
                         <label
                           key={idx}
-                          className={`flex items-center gap-2 p-2 rounded-lg border text-[11px] cursor-pointer transition ${
+                          title={wp.type === "DROP" ? "Ticked automatically when the delivery OTP is verified" : "Tick when the truck reaches this stop"}
+                          className={`flex items-center gap-2 p-2 rounded-lg border text-[11px] ${wp.type === "DROP" ? "cursor-not-allowed" : "cursor-pointer"} transition ${
                             wp.completed ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold" : "bg-slate-50 border-slate-200 text-slate-600"
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={wp.completed}
+                            disabled={wp.type === "DROP" || pool.status === "COMPLETED"}
                             onChange={(e) => handleToggleWaypoint(pool.id, idx, e.target.checked)}
                             className="rounded text-emerald-600"
                           />
@@ -292,6 +349,16 @@ export default function TransporterDashboard() {
               <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                 {pool ? (
                   <div className="flex items-center gap-2">
+                    {(pool.status === "OPEN" || pool.status === "OPTIMIZED") && pooledShipments.length > 0 && (
+                      <button
+                        onClick={() => handleUpdateStatus(pool.id, "LOCKED")}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1"
+                        title="Stop taking new bookings so you can load the truck"
+                      >
+                        <Lock className="w-3.5 h-3.5" /> Lock Pool (Stop Bookings)
+                      </button>
+                    )}
+
                     {pool.status === "LOCKED" && (
                       <button
                         onClick={() => handleUpdateStatus(pool.id, "IN_TRANSIT")}
@@ -304,21 +371,27 @@ export default function TransporterDashboard() {
                     {pool.status === "IN_TRANSIT" && (
                       <button
                         onClick={() => handleUpdateStatus(pool.id, "COMPLETED")}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition"
+                        disabled={!allDelivered}
+                        title={allDelivered ? "Finish the trip" : "Each load needs proof of delivery first: click Deliver next to it"}
+                        className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-bold px-3 py-1.5 rounded-lg transition"
                       >
-                        Arrived & Complete Pool
+                        {allDelivered ? "Complete Pool" : `Deliveries: ${pooledShipments.filter((s) => s.status === "DELIVERED").length}/${pooledShipments.length} proven`}
                       </button>
                     )}
 
+                    {pool.status === "COMPLETED" && (
+                      <span className="text-emerald-700 font-bold flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Trip completed</span>
+                    )}
+
                     <Link
-                      href={`/tracking/${pooledShipments[0]?.id || 101}`}
+                      href={`/tracking/${pooledShipments[0]?.id ?? ""}`}
                       className="text-sky-600 hover:underline font-bold flex items-center gap-1 ml-1"
                     >
                       Open Live Tracking →
                     </Link>
                   </div>
                 ) : (
-                  <span className="text-slate-400 text-xs italic">Awaiting AI pool locking...</span>
+                  <span className="text-slate-400 text-xs italic">No bookings yet. Shippers on this route see this truck and can book space.</span>
                 )}
               </div>
             </div>
@@ -440,6 +513,29 @@ export default function TransporterDashboard() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Driver Phone</label>
+                  <input
+                    type="tel"
+                    value={newTruckData.driver_phone}
+                    onChange={(e) => setNewTruckData({ ...newTruckData, driver_phone: e.target.value })}
+                    className="w-full p-2 border border-slate-300 rounded-lg"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Departure</label>
+                  <input
+                    type="datetime-local"
+                    value={newTruckData.available_date}
+                    onChange={(e) => setNewTruckData({ ...newTruckData, available_date: e.target.value })}
+                    className="w-full p-2 border border-slate-300 rounded-lg"
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="pt-2">
                 <label className="inline-flex items-center cursor-pointer font-bold text-amber-800">
                   <input
@@ -462,9 +558,10 @@ export default function TransporterDashboard() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+                  disabled={busy}
+                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold flex items-center gap-1.5"
                 >
-                  Register Truck & Route
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />} Register Truck & Route
                 </button>
               </div>
             </form>
@@ -495,6 +592,7 @@ export default function TransporterDashboard() {
             </div>
 
             <form onSubmit={handleSubmitShipperRating} className="space-y-4 text-xs">
+              {ratingError && <div className="p-2 rounded-lg bg-red-50 text-red-700 border border-red-200">{ratingError}</div>}
               <div>
                 <label className="block text-slate-600 font-semibold mb-1">
                   Overall Shipper Rating:

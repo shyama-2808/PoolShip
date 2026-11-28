@@ -19,7 +19,7 @@ import {
   ArrowRight,
   MessageSquare
 } from "lucide-react";
-import { mockStore, User, Rating, Shipment, Truck as TruckType } from "@/lib/mockStore";
+import { store, User, Rating, Shipment, Truck as TruckType } from "@/lib/store";
 
 export default function ProfilePage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -33,22 +33,48 @@ export default function ProfilePage() {
   const [userShipments, setUserShipments] = useState<Shipment[]>([]);
   const [userTrucks, setUserTrucks] = useState<TruckType[]>([]);
   const [activeTab, setActiveTab] = useState<"reviews" | "activity" | "compliance">("reviews");
+  const [gstInput, setGstInput] = useState("");
+  const [kycFile, setKycFile] = useState<{ name: string; data: string } | null>(null);
+  const [kycMsg, setKycMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [kycBusy, setKycBusy] = useState(false);
+
+  const handleKycFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2_000_000) {
+      setKycMsg({ ok: false, text: "File too large (max 2 MB)" });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => setKycFile({ name: file.name, data: reader.result as string });
+    reader.readAsDataURL(file);
+  };
+
+  const handleKycSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!kycFile) return setKycMsg({ ok: false, text: "Choose your GST certificate (PDF or image) first" });
+    setKycBusy(true);
+    const res = await store.uploadKyc(kycFile.name, kycFile.data, gstInput || currentUser?.gst_number || "");
+    setKycBusy(false);
+    setKycMsg({ ok: res.ok, text: res.message });
+    if (res.ok) setKycFile(null);
+  };
 
   useEffect(() => {
     const update = () => {
-      const u = mockStore.getCurrentUser();
+      const u = store.getCurrentUser();
       setCurrentUser(u);
-      setUsers(mockStore.getUsers());
+      setUsers(store.getUsers());
       if (u) {
-        const stats = mockStore.getUserRatings(u.id);
+        const stats = store.getUserRatings(u.id);
         setUserRatingStats(stats);
         setRatings(stats.ratings);
-        setUserShipments(mockStore.getShipments().filter((s) => s.shipper_id === u.id));
-        setUserTrucks(mockStore.getTrucks().filter((t) => t.transporter_id === u.id));
+        setUserShipments(store.getShipments().filter((s) => s.shipper_id === u.id));
+        setUserTrucks(store.getTrucks().filter((t) => t.transporter_id === u.id));
       }
     };
     update();
-    const unsub = mockStore.subscribe(update);
+    const unsub = store.subscribe(update);
     return () => unsub();
   }, []);
 
@@ -305,19 +331,52 @@ export default function ProfilePage() {
           <div className="grid md:grid-cols-2 gap-4 text-xs">
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
               <span className="text-slate-400 font-medium">15-Digit GST Identification Number (GSTIN)</span>
-              <p className="font-mono text-sm font-bold text-slate-900">{currentUser.gst_number || "29AABCU9603R1ZM"}</p>
-              <p className="text-[10px] text-emerald-600 font-semibold">&bull; State Code: 29 (Karnataka) &bull; Format Validated</p>
+              <p className="font-mono text-sm font-bold text-slate-900">{currentUser.gst_number || "Not given yet"}</p>
+              {currentUser.gst_number && (
+                <p className="text-[10px] text-slate-500 font-semibold">&bull; State code: {currentUser.gst_number.slice(0, 2)} &bull; {currentUser.gst_number.length === 15 ? "15 characters" : "Wrong length"}</p>
+              )}
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
               <span className="text-slate-400 font-medium">Platform KYC Status</span>
-              <p className="text-sm font-bold text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                {currentUser.is_verified ? "Approved & Cleared for Cargo Booking" : "Under Review by Admin Operations"}
+              <p className={`text-sm font-bold flex items-center gap-1 ${currentUser.is_verified ? "text-emerald-700" : "text-amber-700"}`}>
+                <CheckCircle2 className="w-4 h-4" />
+                {currentUser.is_verified ? "Approved & cleared for cargo booking"
+                  : currentUser.kyc_status === "PENDING" ? "Document under review by admin"
+                  : currentUser.kyc_status === "REJECTED" ? `Rejected${currentUser.kyc_note ? `: ${currentUser.kyc_note}` : ""}`
+                  : "Not submitted: upload your GST certificate below"}
               </p>
-              <p className="text-[10px] text-slate-500">Verified through Ministry of Corporate Affairs / GST Portal Sandbox</p>
+              <p className="text-[10px] text-slate-500">Checked by a PoolShip admin against the uploaded document (a live GST portal check needs a GSP API account)</p>
             </div>
           </div>
+
+          {currentUser.role !== "ADMIN" && (
+            <form onSubmit={handleKycSubmit} className="p-4 rounded-xl border border-slate-200 space-y-3 text-xs">
+              <h4 className="font-bold text-slate-900">Upload GST certificate for verification</h4>
+              <p className="text-slate-500">An admin checks the document against your GSTIN. Until it is approved you can post shipments but not book trucks.</p>
+              {kycMsg && (
+                <div className={`p-2 rounded-lg border ${kycMsg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>{kycMsg.text}</div>
+              )}
+              {currentUser.kyc_document_name && (
+                <p>Last upload: <strong>{currentUser.kyc_document_name}</strong> ({currentUser.kyc_status})</p>
+              )}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  maxLength={15}
+                  placeholder={currentUser.gst_number || "15-character GSTIN"}
+                  value={gstInput}
+                  onChange={(e) => setGstInput(e.target.value.toUpperCase())}
+                  className="px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                />
+                <input type="file" accept="application/pdf,image/*" onChange={handleKycFile} className="text-xs" />
+              </div>
+              <button type="submit" disabled={kycBusy}
+                className="bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-bold px-4 py-2 rounded-lg">
+                {kycBusy ? "Uploading..." : "Submit for verification"}
+              </button>
+            </form>
+          )}
 
           <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1">
             <span className="font-bold flex items-center gap-1.5">

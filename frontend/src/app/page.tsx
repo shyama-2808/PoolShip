@@ -17,7 +17,7 @@ import {
   Sparkles,
   FileText
 } from "lucide-react";
-import { mockStore } from "@/lib/mockStore";
+import { store as mockStore } from "@/lib/store";
 import { translations, Locale } from "@/locales/translations";
 
 export default function HomePage() {
@@ -167,11 +167,11 @@ export default function HomePage() {
               <div className="mt-4 grid grid-cols-2 gap-4">
                 <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
                   <p className="text-xs text-slate-400">Dedicated Truck (Alone)</p>
-                  <p className="text-xl font-bold text-red-400 line-through mt-1">₹{fullTruckCost.toLocaleString()}</p>
+                  <p className="text-xl font-bold text-red-400 line-through mt-1">₹{fullTruckCost.toLocaleString("en-IN")}</p>
                 </div>
                 <div className="bg-sky-950/60 p-4 rounded-xl border border-sky-600/40">
                   <p className="text-xs text-sky-300">{t.allocatedCost}</p>
-                  <p className="text-2xl font-black text-emerald-400 mt-1">₹{pooledShare.toLocaleString()}</p>
+                  <p className="text-2xl font-black text-emerald-400 mt-1">₹{pooledShare.toLocaleString("en-IN")}</p>
                 </div>
               </div>
 
@@ -180,7 +180,7 @@ export default function HomePage() {
                   <span className="text-slate-300 flex items-center gap-1.5">
                     <DollarSign className="w-4 h-4 text-emerald-400" /> Direct Spend Saved:
                   </span>
-                  <span className="font-bold text-emerald-400">₹{savings.toLocaleString()} ({Math.round((savings / fullTruckCost) * 100)}%)</span>
+                  <span className="font-bold text-emerald-400">₹{savings.toLocaleString("en-IN")} ({Math.round((savings / fullTruckCost) * 100)}%)</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-300 flex items-center gap-1.5">

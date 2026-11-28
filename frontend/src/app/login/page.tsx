@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Truck,
@@ -17,21 +17,37 @@ import {
   AlertCircle,
   Sparkles
 } from "lucide-react";
-import { mockStore, User } from "@/lib/mockStore";
+import { store, User } from "@/lib/store";
+import { useStore } from "@/lib/useStore";
 
-export default function LoginPage() {
+const DEMO_PASSWORD = "poolship123";
+
+export default function LoginPageWrapper() {
+  return (
+    <Suspense>
+      <LoginPage />
+    </Suspense>
+  );
+}
+
+function LoginPage() {
   const router = useRouter();
+  const next = useSearchParams()?.get("next");
+  const live = useStore();
+  const me = live.getCurrentUser();
   const [activeTab, setActiveTab] = useState<"signin" | "register">("signin");
 
   // Sign in form state
-  const [loginEmail, setLoginEmail] = useState("ramesh.kumar@peenya-metals.in");
-  const [loginPassword, setLoginPassword] = useState("password123");
+  const [loginEmail, setLoginEmail] = useState("shipper@peenya.com");
+  const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   // Register form state
   const [regData, setRegData] = useState({
     full_name: "",
     email: "",
+    password: "",
     role: "SHIPPER" as "SHIPPER" | "TRANSPORTER",
     company_name: "",
     phone: "",
@@ -40,66 +56,49 @@ export default function LoginPage() {
   const [regError, setRegError] = useState("");
   const [regSuccess, setRegSuccess] = useState(false);
 
+  // The demo accounts (backend/data/demo_data.json); every one uses the demo password
   const demoUsers = [
-    {
-      id: 1,
-      name: "Ramesh Kumar",
-      role: "SHIPPER",
-      company: "Peenya Industrial Tools",
-      email: "ramesh.kumar@peenya-metals.in",
-      desc: "Posts cargo, books pool shares, downloads GST invoices",
-      route: "/shipper"
-    },
-    {
-      id: 2,
-      name: "Vijay Transport",
-      role: "TRANSPORTER",
-      company: "VRL Highway Express",
-      email: "vijay@vrl-logistics.in",
-      desc: "Registers corridors, tracks load fill rate, completes trips",
-      route: "/transporter"
-    },
-    {
-      id: 3,
-      name: "Priya Sharma",
-      role: "ADMIN",
-      company: "PoolShip Trust Operations",
-      email: "admin@poolship.in",
-      desc: "Verifies 15-char GSTINs, resolves disputes, monitors fleet analytics",
-      route: "/admin"
-    },
-    {
-      id: 4,
-      name: "Suresh Electronics",
-      role: "SHIPPER (Unverified)",
-      company: "Suresh Audio Parts",
-      email: "suresh@sureshelec.in",
-      desc: "Demonstrates KYC blocking on booking attempts until verified",
-      route: "/shipper"
-    }
+    { name: "Ramesh Kumar", role: "SHIPPER", company: "Peenya Precision Machining Works", email: "shipper@peenya.com",
+      desc: "Posts cargo, books pool shares, downloads GST invoices" },
+    { name: "Suresh Gowda", role: "TRANSPORTER", company: "Nanjundeshwara Roadlines", email: "driver@nanjundeshwara.in",
+      desc: "Lists trucks, locks pools, records OTP deliveries" },
+    { name: "Admin", role: "ADMIN", company: "PoolShip Trust Operations", email: "admin@poolship.in",
+      desc: "Verifies GSTIN documents, resolves disputes, sees analytics" },
+    { name: "Unverified shipper", role: "SHIPPER (Unverified)", company: "Delhi account", email: "shipper.unverified@delhi.in",
+      desc: "Shows KYC blocking a booking until an admin approves the GST document" },
   ];
 
-  const handleDemoLogin = (userId: number, targetRoute: string) => {
-    mockStore.setCurrentUser(userId);
-    router.push(targetRoute);
+  const goHome = (user: User | undefined) => {
+    if (next) return router.push(next);
+    if (user?.role === "SHIPPER") router.push("/shipper");
+    else if (user?.role === "TRANSPORTER") router.push("/transporter");
+    else router.push("/admin");
+  };
+
+  const doLogin = async (email: string, password: string) => {
+    setLoginError("");
+    setBusy(true);
+    const res = await store.login(email, password);
+    setBusy(false);
+    if (!res.ok) {
+      setLoginError(res.message);
+      return;
+    }
+    goHome(res.data);
+  };
+
+  const handleDemoLogin = (email: string) => {
+    setLoginEmail(email);
+    setLoginPassword(DEMO_PASSWORD);
+    doLogin(email, DEMO_PASSWORD);
   };
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoginError("");
-
-    const user = mockStore.loginUserByEmail(loginEmail);
-    if (!user) {
-      setLoginError("No account found with this email. Try one of the quick demo personas below or register.");
-      return;
-    }
-
-    if (user.role === "SHIPPER") router.push("/shipper");
-    else if (user.role === "TRANSPORTER") router.push("/transporter");
-    else router.push("/admin");
+    doLogin(loginEmail, loginPassword);
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegError("");
 
@@ -107,26 +106,32 @@ export default function LoginPage() {
       setRegError("Please fill in all required profile fields.");
       return;
     }
-
-    if (regData.gst_number && regData.gst_number.trim().length !== 15) {
-      setRegError("Indian GSTIN must be exactly 15 alphanumeric characters (e.g. 29AABCU9603R1ZM).");
+    if (regData.password.length < 6) {
+      setRegError("Choose a password of at least 6 characters.");
+      return;
+    }
+    if (regData.gst_number && !/^[0-9A-Za-z]{15}$/.test(regData.gst_number.trim())) {
+      setRegError("Indian GSTIN must be exactly 15 letters and digits (e.g. 29AABCU9603R1ZM).");
       return;
     }
 
-    const newUser = mockStore.registerUser({
+    setBusy(true);
+    const res = await store.register({
       full_name: regData.full_name.trim(),
       email: regData.email.trim(),
+      password: regData.password,
       role: regData.role,
       company_name: regData.company_name.trim(),
-      phone: regData.phone.trim() || "+91 98000 12345",
-      gst_number: regData.gst_number.trim().toUpperCase() || "29AABCU9603R1ZM",
+      phone: regData.phone.trim(),
+      gst_number: regData.gst_number.trim().toUpperCase(),
     });
-
+    setBusy(false);
+    if (!res.ok) {
+      setRegError(res.message);
+      return;
+    }
     setRegSuccess(true);
-    setTimeout(() => {
-      if (newUser.role === "SHIPPER") router.push("/shipper");
-      else router.push("/transporter");
-    }, 1200);
+    setTimeout(() => router.push("/profile"), 1200);
   };
 
   return (
@@ -135,7 +140,7 @@ export default function LoginPage() {
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 bg-sky-100 text-sky-800 text-xs font-bold px-3 py-1 rounded-full">
           <Truck className="w-3.5 h-3.5 text-sky-600" />
-          PoolShip Access Portal (Member 2 &bull; Feature 1)
+          PoolShip Access Portal
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
           Welcome to <span className="text-sky-600">PoolShip</span>
@@ -313,6 +318,17 @@ export default function LoginPage() {
                   />
                 </div>
                 <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">Password (min 6 characters)</label>
+                  <input
+                    type="password"
+                    value={regData.password}
+                    onChange={(e) => setRegData({ ...regData, password: e.target.value })}
+                    required
+                    minLength={6}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+                <div className="space-y-1">
                   <label className="font-semibold text-slate-700">Mobile Phone</label>
                   <input
                     type="tel"
@@ -362,15 +378,16 @@ export default function LoginPage() {
               <Sparkles className="w-5 h-5 text-amber-400" />
               <div>
                 <h3 className="font-bold text-sm">1-Click Demo Access</h3>
-                <p className="text-[11px] text-slate-400">Instantly switch between testing personas</p>
+                <p className="text-[11px] text-slate-400">Logs in with the demo password <code className="text-amber-300">{DEMO_PASSWORD}</code></p>
               </div>
             </div>
 
             <div className="space-y-2.5">
               {demoUsers.map((u) => (
                 <button
-                  key={u.id}
-                  onClick={() => handleDemoLogin(u.id, u.route)}
+                  key={u.email}
+                  disabled={busy}
+                  onClick={() => handleDemoLogin(u.email)}
                   className="w-full text-left p-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-sky-500 transition group space-y-1"
                 >
                   <div className="flex items-center justify-between">
@@ -385,6 +402,7 @@ export default function LoginPage() {
                   </div>
                   <p className="text-[11px] text-slate-300 font-medium">{u.company}</p>
                   <p className="text-[10px] text-slate-400 leading-tight">{u.desc}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">{u.email}</p>
                   <div className="pt-1 text-[10px] text-sky-400 font-bold flex items-center gap-1 group-hover:translate-x-1 transition">
                     Launch {u.name.split(" ")[0]}&apos;s View &rarr;
                   </div>

@@ -14,23 +14,30 @@ import {
   Globe2,
   Calendar
 } from "lucide-react";
-import { mockStore, Pool } from "@/lib/mockStore";
+import { store, Pool, Analytics } from "@/lib/store";
 
 export default function CarbonSavingsDashboard() {
   const [pools, setPools] = useState<Pool[]>([]);
   const [activeCorridorFilter, setActiveCorridorFilter] = useState<string>("ALL");
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
 
   useEffect(() => {
     const update = () => {
-      setPools(mockStore.getPools());
+      setPools(store.getPools());
+      store.getAnalytics().then(setAnalytics);
     };
     update();
-    const unsub = mockStore.subscribe(update);
+    const unsub = store.subscribe(update);
     return () => unsub();
   }, []);
 
-  const totalCo2SavedKg = pools.reduce((acc, p) => acc + (p.co2_saved_kg || 0), 0);
-  const totalDieselSavedL = pools.reduce((acc, p) => acc + (p.diesel_saved_litres || 0), 0);
+  // Platform totals from the backend (all pools); the ledger below lists the pools you can see
+  const totalCo2SavedKg = analytics?.environmental_impact.total_co2_saved_kg ?? pools.reduce((acc, p) => acc + (p.co2_saved_kg || 0), 0);
+  const totalDieselSavedL = analytics?.environmental_impact.total_diesel_saved_litres ?? pools.reduce((acc, p) => acc + (p.diesel_saved_litres || 0), 0);
+  // Percent saved = saved / (what separate trucks would emit), pooled truck = km x 0.28 L/km x 2.68 kg/L
+  const pooledCo2 = pools.reduce((acc, p) => acc + p.total_distance_km * 0.28 * 2.68, 0);
+  const poolSaved = pools.reduce((acc, p) => acc + (p.co2_saved_kg || 0), 0);
+  const pctSaved = poolSaved + pooledCo2 > 0 ? Math.round((100 * poolSaved) / (poolSaved + pooledCo2)) : null;
   const treesEquivalent = Math.round(totalCo2SavedKg / 21.77); // ~21.77 kg CO2 absorbed per mature tree/year
 
   const filteredPools = pools.filter((p) =>
@@ -67,8 +74,8 @@ export default function CarbonSavingsDashboard() {
             <span className="text-xs font-bold uppercase tracking-wider">Total CO₂ Avoided</span>
             <Leaf className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-3xl font-black text-emerald-600">{Math.round(totalCo2SavedKg).toLocaleString()} kg</p>
-          <span className="text-xs text-slate-500">Across {pools.length} active consolidated pools</span>
+          <p className="text-3xl font-black text-emerald-600">{Math.round(totalCo2SavedKg).toLocaleString("en-IN")} kg</p>
+          <span className="text-xs text-slate-500">Across {analytics?.platform_metrics.total_pools ?? pools.length} consolidated pools</span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
@@ -76,7 +83,7 @@ export default function CarbonSavingsDashboard() {
             <span className="text-xs font-bold uppercase tracking-wider">Diesel Fuel Conserved</span>
             <Fuel className="w-4 h-4 text-sky-600" />
           </div>
-          <p className="text-3xl font-black text-sky-600">{Math.round(totalDieselSavedL).toLocaleString()} L</p>
+          <p className="text-3xl font-black text-sky-600">{Math.round(totalDieselSavedL).toLocaleString("en-IN")} L</p>
           <span className="text-xs text-slate-500">Based on 0.28 L/km diesel truck baseline</span>
         </div>
 
@@ -85,7 +92,7 @@ export default function CarbonSavingsDashboard() {
             <span className="text-xs font-bold uppercase tracking-wider">Trees Equivalent</span>
             <TreePine className="w-4 h-4 text-teal-600" />
           </div>
-          <p className="text-3xl font-black text-teal-600">{treesEquivalent.toLocaleString()} Trees</p>
+          <p className="text-3xl font-black text-teal-600">{treesEquivalent.toLocaleString("en-IN")} Trees</p>
           <span className="text-xs text-slate-500">Annual carbon absorption offset</span>
         </div>
 
@@ -94,7 +101,7 @@ export default function CarbonSavingsDashboard() {
             <span className="text-xs font-bold uppercase tracking-wider">Emission Reduction</span>
             <TrendingDown className="w-4 h-4 text-indigo-600" />
           </div>
-          <p className="text-3xl font-black text-indigo-600">~62%</p>
+          <p className="text-3xl font-black text-indigo-600">{pctSaved === null ? "Log in" : `${pctSaved}%`}</p>
           <span className="text-xs text-slate-500">Lower footprint vs 1-truck-per-shipper</span>
         </div>
       </div>

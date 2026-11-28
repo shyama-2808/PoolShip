@@ -660,3 +660,22 @@ async def decide_kyc(user_id: int, body: KycDecisionIn, admin: User = Depends(Ad
                  "SUCCESS" if body.approve else "WARNING", "EMAIL")
     await db.commit()
     return user_view(u, admin)
+
+
+# ------------------------------------------------------------------ demo reset
+
+@router.post("/admin/reset-demo")
+async def reset_demo(admin: User = Depends(Admin), db: AsyncSession = Depends(get_db)):
+    """Admins only: wipe everything and load the demo data again (handy before a demo)."""
+    from app.db.base import Base
+    from app.services.demo_seed import seed
+
+    await db.close()
+    bind = db.bind
+    async with bind.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    from sqlalchemy.ext.asyncio import AsyncSession as _S
+    async with _S(bind, expire_on_commit=False) as fresh:
+        await seed(fresh)
+    return {"reset": True}

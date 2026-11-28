@@ -18,7 +18,9 @@ import {
   Search,
   MessageSquare
 } from "lucide-react";
-import { mockStore, User, Dispute, Pool, Shipment, Truck as TruckType } from "@/lib/mockStore";
+import { store, User, Dispute, Pool, Shipment, Truck as TruckType, Analytics } from "@/lib/store";
+
+const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<User[]>([]);
@@ -30,42 +32,60 @@ export default function AdminDashboard() {
   // Resolution Notes for disputes
   const [resolvingDisputeId, setResolvingDisputeId] = useState<number | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const flash = (ok: boolean, text: string) => {
+    setToast({ ok, text });
+    setTimeout(() => setToast(null), 5000);
+  };
 
   useEffect(() => {
     const update = () => {
-      setUsers(mockStore.getUsers());
-      setDisputes(mockStore.getDisputes());
-      setPools(mockStore.getPools());
-      setShipments(mockStore.getShipments());
-      setTrucks(mockStore.getTrucks());
+      setUsers(store.getUsers());
+      setDisputes(store.getDisputes());
+      setPools(store.getPools());
+      setShipments(store.getShipments());
+      setTrucks(store.getTrucks());
+      store.getAnalytics().then(setAnalytics);
     };
     update();
-    const unsub = mockStore.subscribe(update);
+    const unsub = store.subscribe(update);
     return () => unsub();
   }, []);
 
-  const unverifiedUsers = users.filter((u) => !u.is_verified);
-  const totalCo2Kg = pools.reduce((acc, p) => acc + (p.co2_saved_kg || 0), 0);
-  const totalSpendSaved = shipments.reduce((acc, s) => acc + (s.allocated_cost ? s.allocated_cost * 0.45 : 0), 0);
-  const avgUtilization = pools.length > 0 
-    ? Math.round(pools.reduce((acc, p) => acc + (p.overall_utilization_pct || 0), 0) / pools.length) 
-    : 78;
+  const unverifiedUsers = users.filter((u) => !u.is_verified && u.role !== "ADMIN");
+  const m = analytics?.platform_metrics;
+  const totalCo2Kg = analytics?.environmental_impact.total_co2_saved_kg ?? pools.reduce((acc, p) => acc + (p.co2_saved_kg || 0), 0);
+  const totalSpendSaved = m?.money_saved_inr ?? 0;
+  const avgUtilization = Math.round(m?.average_truck_utilization_pct ?? 0);
+  const topRoutes = analytics?.top_routes || [];
+  const maxRoute = Math.max(1, ...topRoutes.map((r) => r.shipments));
+  const byStatus = Object.entries(m?.pools_by_status || {});
+  const maxStatus = Math.max(1, ...byStatus.map(([, n]) => n));
 
-  const handleApproveKyc = (userId: number) => {
-    mockStore.updateUser({ id: userId, is_verified: true });
-    alert("GSTIN and business credentials verified! User can now book pool shares.");
+  const handleApproveKyc = async (userId: number) => {
+    const res = await store.decideKyc(userId, true);
+    flash(res.ok, res.ok ? "GSTIN verified. The user can now book pool shares." : res.message);
   };
 
-  const handleRejectKyc = (userId: number) => {
-    if (confirm("Reject business KYC?")) {
-      mockStore.updateUser({ id: userId, is_verified: false });
-    }
+  const handleRejectKyc = async (userId: number) => {
+    const note = prompt("Why is the document rejected? (the user sees this)", "Document unclear or GSTIN does not match");
+    if (note === null) return;
+    const res = await store.decideKyc(userId, false, note);
+    flash(res.ok, res.message);
   };
 
-  const handleResolveDispute = (id: number, status: "APPROVED" | "REJECTED") => {
-    mockStore.updateDisputeStatus(id, status, adminNotes || "Adjudicated by platform operations surveyor.");
+  const handleResolveDispute = async (id: number, status: "APPROVED" | "REJECTED") => {
+    const res = await store.updateDisputeStatus(id, status, adminNotes || "Adjudicated by platform operations surveyor.");
+    flash(res.ok, res.message);
     setResolvingDisputeId(null);
     setAdminNotes("");
+  };
+
+  const handleReset = async () => {
+    if (!confirm("Wipe all data and load the demo data again? Everything added since will be lost.")) return;
+    const res = await store.resetToSample();
+    flash(res.ok, res.message);
   };
 
   return (
@@ -85,17 +105,26 @@ export default function AdminDashboard() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button onClick={handleReset} className="text-xs bg-white hover:bg-slate-100 text-slate-600 font-bold px-3 py-1.5 rounded-lg border border-slate-300 flex items-center gap-1" title="Load the demo data again">
+            <RefreshCw className="w-3.5 h-3.5" /> Reset demo data
+          </button>
           <span className="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-lg border border-slate-200">
             {unverifiedUsers.length} Pending Verifications · {disputes.filter((d) => d.status === "UNDER_INVESTIGATION").length} Active Claims
           </span>
         </div>
       </div>
 
+      {toast && (
+        <div className={`p-3 rounded-xl text-sm border ${toast.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>
+          {toast.text}
+        </div>
+      )}
+
       {/* Analytics KPI Ribbon (Feature 13) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Total Consolidations (Pools)</p>
-          <p className="text-3xl font-black text-slate-900">{pools.length}</p>
+          <p className="text-3xl font-black text-slate-900">{m?.total_pools ?? pools.length}</p>
           <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" /> High fill corridor routes
           </span>
@@ -104,7 +133,7 @@ export default function AdminDashboard() {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Avg. Fleet Fill Rate</p>
           <p className="text-3xl font-black text-sky-600">{avgUtilization}%</p>
-          <span className="text-xs text-slate-500">vs 40% traditional empty runs</span>
+          <span className="text-xs text-slate-500">average over all pools (engine packing)</span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
@@ -117,8 +146,8 @@ export default function AdminDashboard() {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
           <p className="text-xs font-semibold uppercase text-slate-400">Est. MSME Freight Saved</p>
-          <p className="text-3xl font-black text-indigo-600">₹{Math.round(totalSpendSaved).toLocaleString()}</p>
-          <span className="text-xs text-slate-500">Across {shipments.length} consignments</span>
+          <p className="text-3xl font-black text-indigo-600">{inr(totalSpendSaved)}</p>
+          <span className="text-xs text-slate-500">vs each shipper hiring a truck alone · {m?.total_shipments_pooled ?? 0} pooled consignments</span>
         </div>
       </div>
 
@@ -151,7 +180,15 @@ export default function AdminDashboard() {
                     <h4 className="font-bold text-slate-900">{u.company_name || u.full_name}</h4>
                     <div className="text-slate-500 space-y-0.5 mt-0.5">
                       <p>Role: <strong className="text-slate-700">{u.role}</strong> · Email: {u.email}</p>
-                      <p>GSTIN: <span className="font-mono text-slate-900 font-bold">{u.gst_number || "07AAAAA0000A1Z5"}</span></p>
+                      <p>GSTIN: <span className="font-mono text-slate-900 font-bold">{u.gst_number || "not given"}</span> · KYC: <strong>{u.kyc_status || "NOT_SUBMITTED"}</strong></p>
+                      {u.kyc_document ? (
+                        <a href={u.kyc_document} download={u.kyc_document_name || "kyc-document"} target="_blank" rel="noreferrer"
+                          className="text-sky-600 font-bold hover:underline inline-flex items-center gap-1">
+                          <FileText className="w-3 h-3" /> {u.kyc_document_name || "Uploaded document"}
+                        </a>
+                      ) : (
+                        <p className="text-amber-700">No document uploaded yet</p>
+                      )}
                     </div>
                   </div>
 
@@ -202,8 +239,11 @@ export default function AdminDashboard() {
 
                 <div className="text-slate-600 space-y-0.5">
                   <p><strong>Claimant:</strong> {d.shipper_name} · <strong>Against:</strong> {d.transporter_name}</p>
-                  <p><strong>Amount:</strong> ₹{d.claimed_amount.toLocaleString()}</p>
+                  <p><strong>Amount:</strong> ₹{d.claimed_amount.toLocaleString("en-IN")}</p>
                   <p className="italic text-slate-500">"{d.description}"</p>
+                  {d.photo_url?.startsWith("data:") && (
+                    <a href={d.photo_url} target="_blank" rel="noreferrer"><img src={d.photo_url} alt="Evidence" className="h-20 rounded border mt-1" /></a>
+                  )}
                   {d.admin_notes && (
                     <p className="text-indigo-900 font-medium bg-indigo-50 p-2 rounded-lg mt-1">
                       Admin Note: {d.admin_notes}
@@ -250,6 +290,37 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Charts (Feature 13) */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+          <h3 className="text-base font-bold text-slate-900">Most-used routes</h3>
+          {topRoutes.length === 0 && <p className="text-xs text-slate-400">No pools yet.</p>}
+          {topRoutes.map((r) => (
+            <div key={r.route} className="text-xs space-y-1">
+              <div className="flex justify-between"><span className="font-semibold text-slate-800">{r.route}</span><span>{r.shipments} shipments · {r.pools} pools · {Math.round(r.co2_saved_kg)} kg CO₂</span></div>
+              <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                <div className="bg-sky-600 h-full rounded-full" style={{ width: `${(100 * r.shipments) / maxRoute}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+          <h3 className="text-base font-bold text-slate-900">Pools by status</h3>
+          <div className="flex items-end gap-4 h-40 border-b border-slate-200 pt-2">
+            {byStatus.map(([st, n]) => (
+              <div key={st} className="flex-1 flex flex-col items-center justify-end h-full">
+                <span className="text-xs font-bold text-slate-700">{n}</span>
+                <div className="w-full bg-indigo-500 rounded-t" style={{ height: `${(100 * n) / maxStatus}%` }} />
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-4 text-[10px] text-slate-500">
+            {byStatus.map(([st]) => <span key={st} className="flex-1 text-center">{st.replace("_", " ")}</span>)}
+          </div>
+          <p className="text-xs text-slate-500">Freight booked: <strong>{inr(m?.freight_booked_inr ?? 0)}</strong> · {m?.shippers ?? "-"} shippers, {m?.transporters ?? "-"} transporters</p>
         </div>
       </div>
 
