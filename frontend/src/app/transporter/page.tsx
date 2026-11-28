@@ -28,6 +28,7 @@ import { geocode } from "@/lib/geo";
 const ACTIVE = ["OPEN", "OPTIMIZED", "LOCKED", "IN_TRANSIT"];
 const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 import { translations, Locale } from "@/locales/translations";
+import PageGuide from "@/components/layout/PageGuide";
 
 export default function TransporterDashboard() {
   const tt = useT();
@@ -158,16 +159,19 @@ export default function TransporterDashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="page-header accent-indigo flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{t.transporterHub}</h1>
+            <div className="icon-tile bg-gradient-to-br from-indigo-500 to-violet-600 text-white p-2 rounded-xl">
+                <Truck className="w-5 h-5" />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{t.transporterHub}</h1>
             <span className="text-xs bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded-full">
               Fleet Operations
             </span>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Transporter: <span className="font-semibold text-slate-800">{currentUser?.company_name || currentUser?.full_name}</span> · Monetize deadhead space & eliminate empty return runs.
+            Transporter: <span className="font-semibold text-slate-800">{currentUser?.company_name || currentUser?.full_name}</span> · Earn from the empty space in your truck.
           </p>
         </div>
 
@@ -184,6 +188,12 @@ export default function TransporterDashboard() {
           <Plus className="w-4 h-4" /> {t.listTruck}
         </button>
       </div>
+
+      <PageGuide id="transporter" accent="indigo" steps={[
+        { title: "List your truck", text: "Press List Truck / Route and add your route and date." },
+        { title: "Let it fill up", text: "Shippers book space. Press Lock Pool when you're ready." },
+        { title: "Drive & deliver", text: "Start the trip, tick each stop, enter the receiver's OTP." },
+      ]} />
 
       {/* Fleet Grid */}
       <div className="grid lg:grid-cols-2 gap-6">
@@ -256,7 +266,7 @@ export default function TransporterDashboard() {
                   <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        isHighFill ? "bg-emerald-500" : "bg-indigo-600"
+                        isHighFill ? "bg-gradient-to-r from-emerald-500 to-teal-400" : "bg-gradient-to-r from-indigo-600 to-violet-400"
                       }`}
                       style={{ width: `${Math.min(100, Math.max(weightPct, volPct))}%` }}
                     />
