@@ -23,6 +23,7 @@ import {
   HelpCircle
 } from "lucide-react";
 import { engineApi } from "@/lib/api";
+import PageGuide from "@/components/layout/PageGuide";
 
 type ActiveTab = "vrp" | "pricing" | "eta" | "return" | "hubs" | "recurring" | "compatibility" | "pools";
 
@@ -312,16 +313,16 @@ export default function EnginePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header accent-purple flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="bg-purple-600 text-white p-2 rounded-xl">
+            <div className="icon-tile bg-gradient-to-br from-purple-500 to-indigo-600 text-white p-2 rounded-xl">
               <Cpu className="w-5 h-5" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.engineTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Explore Member 1's algorithmic intelligence: Corridor Route Matching, VRP Multi-Stop Sequencing, Dynamic Pricing, Delay Prediction, and Hub Cross-Docking.
+            The smart parts behind PoolShip: matching loads, planning stops, pricing and delay estimates.
           </p>
         </div>
 
@@ -331,6 +332,12 @@ export default function EnginePage() {
           </span>
         </div>
       </div>
+
+      <PageGuide id="engine" accent="purple" steps={[
+        { title: "Pick a tab", text: "Each tab is one algorithm, like pricing or route planning." },
+        { title: "Run it", text: "Pick a truck or load, or press the purple button." },
+        { title: "Read the result", text: "The cards below show what the engine decided and why." },
+      ]} />
 
       {/* Engine Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 text-xs font-bold scrollbar-none">
@@ -411,19 +418,20 @@ export default function EnginePage() {
 
                 <div className="space-y-4">
                   {poolsData.pools?.map((p: any, idx: number) => (
-                    <div key={idx} className="p-4 rounded-xl border border-slate-200 hover:border-purple-300 transition space-y-3">
+                    <div key={idx} className="p-4 rounded-xl border border-slate-200 border-l-4 border-l-purple-400 hover:border-purple-300 hover:shadow-md transition space-y-3">
                       <div className="flex items-center justify-between border-b pb-2">
                         <div>
                           <span className="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded uppercase">
-                            {p.pool_id || `POOL-${idx + 1}`}
+                            {typeof p.pool_id === "number" ? `Pool ${p.pool_id}` : p.pool_id || `POOL-${idx + 1}`}
                           </span>
                           <h4 className="text-sm font-bold text-slate-900 mt-1">
-                            {p.common_path?.start} ↔ {p.common_path?.end} ({p.common_path?.highway_corridor || "NH Highway"})
+                            {p.common_path?.from?.place || p.common_path?.start} ↔ {p.common_path?.to?.place || p.common_path?.end}
+                            {p.common_path?.highway_corridor ? ` (${p.common_path.highway_corridor})` : ""}
                           </h4>
                         </div>
                         <div className="text-right text-xs">
                           <span className="text-slate-400 block">Consignments Pooled</span>
-                          <span className="font-extrabold text-emerald-600">{p.shipments?.length || p.shipment_count} MSME Loads</span>
+                          <span className="font-extrabold text-emerald-600">{p.shipment_ids?.length || p.members?.length || p.shipments?.length || p.shipment_count} MSME Loads</span>
                         </div>
                       </div>
 
@@ -438,11 +446,19 @@ export default function EnginePage() {
                         </div>
                         <div>
                           <span className="text-slate-400 block text-[10px]">Corridor Distance</span>
-                          <span className="font-semibold text-slate-800">{p.common_path?.corridor_distance_km} km</span>
+                          <span className="font-semibold text-slate-800">{p.common_path?.estimated_road_km ?? p.common_path?.corridor_distance_km} km</span>
                         </div>
                         <div>
                           <span className="text-slate-400 block text-[10px]">Delivery Window</span>
-                          <span className="font-semibold text-slate-800 truncate block">Overlapping Same Day</span>
+                          <span className="font-semibold text-slate-800 truncate block">
+                            {(() => {
+                              const w = p.shared_delivery_window || p.delivery_window;
+                              const d = w?.start ? new Date(w.start) : null;
+                              return d && !isNaN(d.getTime())
+                                ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + " (shared window)"
+                                : "Overlapping Same Day";
+                            })()}
+                          </span>
                         </div>
                       </div>
                     </div>
