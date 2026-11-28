@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { 
@@ -23,6 +24,7 @@ import { store, User, Dispute, Pool, Shipment, Truck as TruckType, Analytics } f
 const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 
 export default function AdminDashboard() {
+  const tt = useT();
   const [users, setUsers] = useState<User[]>([]);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [pools, setPools] = useState<Pool[]>([]);
@@ -97,7 +99,7 @@ export default function AdminDashboard() {
             <div className="bg-emerald-600 text-white p-2 rounded-xl font-bold">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Admin Platform & Trust Desk</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.adminTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
             Oversee KYC/GSTIN verification, resolve freight damage disputes, and analyze fleet efficiency metrics.
@@ -106,7 +108,7 @@ export default function AdminDashboard() {
 
         <div className="flex items-center gap-2">
           <button onClick={handleReset} className="text-xs bg-white hover:bg-slate-100 text-slate-600 font-bold px-3 py-1.5 rounded-lg border border-slate-300 flex items-center gap-1" title="Load the demo data again">
-            <RefreshCw className="w-3.5 h-3.5" /> Reset demo data
+            <RefreshCw className="w-3.5 h-3.5" /> {tt.resetDemo}
           </button>
           <span className="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-lg border border-slate-200">
             {unverifiedUsers.length} Pending Verifications · {disputes.filter((d) => d.status === "UNDER_INVESTIGATION").length} Active Claims
@@ -157,7 +159,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Building className="w-5 h-5 text-emerald-600" />
-              <h2 className="text-base font-bold text-slate-900">KYC & GSTIN Verification Queue</h2>
+              <h2 className="text-base font-bold text-slate-900">{tt.kycQueue}</h2>
             </div>
             <span className="text-xs bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full">
               {unverifiedUsers.length} Pending
@@ -197,7 +199,7 @@ export default function AdminDashboard() {
                       onClick={() => handleApproveKyc(u.id)}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition shadow-sm flex items-center gap-1"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Approve GSTIN
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {tt.approveGstin}
                     </button>
                     <button
                       onClick={() => handleRejectKyc(u.id)}
@@ -217,7 +219,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Scale className="w-5 h-5 text-red-600" />
-              <h2 className="text-base font-bold text-slate-900">Cargo Claims & Dispute Desk</h2>
+              <h2 className="text-base font-bold text-slate-900">{tt.disputeDesk}</h2>
             </div>
             <span className="text-xs bg-red-100 text-red-800 font-bold px-2.5 py-0.5 rounded-full">
               {disputes.length} Total Claims
@@ -296,7 +298,7 @@ export default function AdminDashboard() {
       {/* Charts (Feature 13) */}
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
-          <h3 className="text-base font-bold text-slate-900">Most-used routes</h3>
+          <h3 className="text-base font-bold text-slate-900">{tt.mostUsedRoutes}</h3>
           {topRoutes.length === 0 && <p className="text-xs text-slate-400">No pools yet.</p>}
           {topRoutes.map((r) => (
             <div key={r.route} className="text-xs space-y-1">
@@ -308,7 +310,7 @@ export default function AdminDashboard() {
           ))}
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
-          <h3 className="text-base font-bold text-slate-900">Pools by status</h3>
+          <h3 className="text-base font-bold text-slate-900">{tt.poolsByStatus}</h3>
           <div className="flex items-end gap-4 h-40 border-b border-slate-200 pt-2">
             {byStatus.map(([st, n]) => (
               <div key={st} className="flex-1 flex flex-col items-center justify-end h-full">

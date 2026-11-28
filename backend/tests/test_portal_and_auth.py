@@ -159,11 +159,28 @@ class TestPortal(unittest.TestCase):
     def test_06_pool_numbers_come_from_the_engine(self):
         pools = self.state(ADMIN)["pools"]
         p1 = next(p for p in pools if p["pool_code"] == "POOL-BLR-CHE-01")
-        res = client.post(f"{API}/pools/optimize", json={"truck_id": p1["truck_id"], "shipment_ids": p1["shipment_ids"]})
+        self.assertEqual(p1["split_method"], "space")
+        res = client.post(f"{API}/pools/optimize", json={"truck_id": p1["truck_id"], "shipment_ids": p1["shipment_ids"],
+                                                         "split_method": "space"})
         self.assertEqual(res.status_code, 200, res.text)
         self.assertAlmostEqual(res.json()["total_trip_cost"], p1["total_trip_cost"], places=2)
         ships = {s["id"]: s for s in self.state(ADMIN)["shipments"]}
-        self.assertAlmostEqual(sum(ships[i]["allocated_cost"] for i in p1["shipment_ids"]), p1["total_trip_cost"], places=2)
+        engine = {x["id"]: x["allocated_cost"] for x in res.json()["packed_shipments"]}
+        for i in p1["shipment_ids"]:
+            self.assertAlmostEqual(ships[i]["allocated_cost"], engine[i], places=2)
+        # Pay for the space you use: the shippers together pay at most the trip cost
+        self.assertAlmostEqual(p1["revenue"], sum(engine.values()), places=2)
+        self.assertLessEqual(p1["revenue"], p1["total_trip_cost"])
+
+    def test_07_space_pricing_maths(self):
+        from app.services.cost_splitter import CostSplitter
+        rows = [{"id": 1, "weight_kg": 1000, "volume_cbm": 2, "distance_km": 300},   # 25% by weight, full route
+                {"id": 2, "weight_kg": 400, "volume_cbm": 8, "distance_km": 150}]    # 50% by volume, half route
+        out = {r["shipment_id"]: r for r in CostSplitter.space_split(12000, 300, 4000, 16, rows)}
+        self.assertEqual(out[1]["allocated_cost"], 3000.0)
+        self.assertEqual(out[2]["allocated_cost"], 3000.0)
+        self.assertEqual(out[2]["space_used_pct"], 50.0)
+        self.assertEqual(out[2]["route_part_pct"], 50.0)
 
     # ---------------------------------------------------------------- booking flow
 
@@ -176,6 +193,10 @@ class TestPortal(unittest.TestCase):
         self.assertEqual(res.json()["status"], "MATCHED")
         # The locked Bangalore -> Chennai pool is not offered (no more bookings once locked)
         self.assertNotIn(1, [o["pool_id"] for o in opts])
+        new_pool = [o for o in opts if o["pool_id"] is None]
+        self.assertTrue(new_pool, "the empty Bangalore -> Chennai truck should be offered")
+        # First shipper on an empty truck pays only for their space, far below a truck alone
+        self.assertLess(new_pool[0]["your_share"], new_pool[0]["solo_cost"] / 2)
         for o in opts:
             self.assertLessEqual(o["your_share"], o["trip_cost"])
             self.assertGreaterEqual(o["saving"], 0)

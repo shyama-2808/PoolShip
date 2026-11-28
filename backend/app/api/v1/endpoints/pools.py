@@ -74,19 +74,19 @@ def _plan(truck: Truck, shipments: List[Shipment], split_method: str) -> Dict[st
     total_cost = CostSplitter.trip_cost(trip_km, truck.rate_per_km)
 
     by_id = {s.id: s for s in shipments}
-    shares = CostSplitter.calculate_split(
-        total_cost,
-        [
-            {
-                "id": i.id,
-                "weight_kg": i.weight_kg,
-                "volume_cbm": CapacityOptimizer.item_volume(i),
-                "distance_km": _shipment_km(by_id[i.id]),
-            }
-            for i in packed
-        ],
-        split_method,
-    )
+    rows = [
+        {
+            "id": i.id,
+            "weight_kg": i.weight_kg,
+            "volume_cbm": CapacityOptimizer.item_volume(i),
+            "distance_km": _shipment_km(by_id[i.id]),
+        }
+        for i in packed
+    ]
+    if split_method == "space":  # pay for the space you use (the website's pricing)
+        shares = CostSplitter.space_split(total_cost, trip_km, truck.max_weight_kg, truck.max_volume_cbm, rows)
+    else:
+        shares = CostSplitter.calculate_split(total_cost, rows, split_method)
     # Fuel and CO₂: each packed shipment on its own truck vs. this one truck
     carbon = CarbonCalculator.compare_trips([_shipment_km(by_id[i.id]) for i in packed], trip_km)
     return {

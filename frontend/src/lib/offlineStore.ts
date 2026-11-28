@@ -3,7 +3,7 @@
  *
  * Works on the sample data saved in this browser (localStorage) and follows the same rules
  * as the backend: password login, OTP + signature/photo for delivery (no master OTP),
- * OTP hidden from transporters, ton-km cost split (same formula as the engine), one rating
+ * OTP hidden from transporters, pay-for-the-space-you-use pricing (same formula as the engine), one rating
  * per shipment, KYC approval before booking. Nothing here is shared with other browsers.
  */
 import sampleData from "@/data/sample_data.json";
@@ -74,6 +74,17 @@ function tonKmSplit(total: number, members: Shipment[]): Record<number, number> 
   return out;
 }
 
+/** Pay for the space you use (same as CostSplitter.space_split): cost x space used x part of the route. */
+function spaceSplit(total: number, tripKm: number, t: Truck, members: Shipment[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const s of members) {
+    const space = Math.min(1, Math.max(s.weight_kg / t.max_weight_kg, (s.volume_cbm || 0) / t.max_volume_cbm));
+    const route = tripKm > 0 ? Math.min(1, shipmentKm(s) / tripKm) : 1;
+    out[s.id] = Math.round(total * 100 * space * route) / 100;
+  }
+  return out;
+}
+
 function planPool(t: Truck, members: Shipment[]) {
   const kg = members.reduce((a, s) => a + s.weight_kg, 0);
   const cbm = members.reduce((a, s) => a + (s.volume_cbm || 0), 0);
@@ -84,7 +95,7 @@ function planPool(t: Truck, members: Shipment[]) {
   const wPct = round2((100 * kg) / t.max_weight_kg), vPct = round2((100 * cbm) / t.max_volume_cbm);
   return {
     fits: kg <= t.max_weight_kg && cbm <= t.max_volume_cbm, kg, cbm, km, cost,
-    shares: tonKmSplit(cost, members), wPct, vPct, overall: Math.max(wPct, vPct),
+    shares: spaceSplit(cost, km, t, members), wPct, vPct, overall: Math.max(wPct, vPct),
     co2: round2(litres * 2.68), diesel: round2(litres),
   };
 }
@@ -422,7 +433,7 @@ class OfflineStore {
       date: s.delivered_at || new Date().toISOString(), shipment: s,
       shipper: this.getUsers().find((u) => u.id === s.shipper_id)!,
       transporter: truck ? this.getUsers().find((u) => u.id === truck.transporter_id) || null : null, truck,
-      pool: pool ? { pool_code: pool.pool_code, corridor_name: pool.corridor_name, split_method: "ton_km", trip_cost: pool.total_trip_cost, shippers: pool.shipment_ids.length } : null,
+      pool: pool ? { pool_code: pool.pool_code, corridor_name: pool.corridor_name, split_method: "space", trip_cost: pool.total_trip_cost, shippers: pool.shipment_ids.length } : null,
       amounts: { freight, insurance, cgst, sgst: cgst, total: round2(freight + insurance + 2 * cgst) },
     } };
   }

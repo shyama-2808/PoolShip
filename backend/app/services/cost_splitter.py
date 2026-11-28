@@ -108,3 +108,40 @@ class CostSplitter:
             results.append(row)
         return results
 
+    @staticmethod
+    def space_split(
+        trip_cost: float,
+        trip_km: float,
+        truck_max_weight_kg: float,
+        truck_max_volume_cbm: float,
+        shipments: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """
+        "Pay for the space you use" (the website's pricing).
+
+        share = trip cost x space used x part of the route travelled, where
+          space used = the bigger of weight / truck max weight and volume / truck max volume,
+          route part = shipment km / truck trip km (at most 1).
+        The transporter carries the cost of empty space, so the first shipper on an empty
+        truck pays only for their own space. The shares add up to the full trip cost only
+        when the truck is full for the whole route. Worked out in whole paise.
+        """
+        total_paise = to_paise(trip_cost)
+        out = []
+        for s in shipments:
+            space = max((s.get("weight_kg") or 0.0) / truck_max_weight_kg,
+                        (s.get("volume_cbm") or 0.0) / truck_max_volume_cbm)
+            route = min(1.0, (s.get("distance_km") or trip_km) / trip_km) if trip_km > 0 else 1.0
+            ratio = min(1.0, space) * route
+            p = int((Decimal(total_paise) * Decimal(repr(ratio))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            out.append({
+                "shipment_id": s["id"],
+                "share_ratio": round(ratio, 4),
+                "space_used_pct": round(min(1.0, space) * 100, 1),
+                "route_part_pct": round(route * 100, 1),
+                "allocated_cost": p / 100,
+                "allocated_paise": p,
+                "savings_vs_dedicated_trip": (total_paise - p) / 100,
+                "savings_percentage": round((total_paise - p) * 100 / total_paise, 1) if total_paise else 0.0,
+            })
+        return out

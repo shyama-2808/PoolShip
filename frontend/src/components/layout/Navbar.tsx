@@ -222,7 +222,7 @@ export default function Navbar() {
               href="/login"
               className="flex items-center gap-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap shrink-0"
             >
-              <UserIcon className="w-3.5 h-3.5" /> Log in
+              <UserIcon className="w-3.5 h-3.5" /> {t.logIn}
             </Link>
           ) : (
             <div className="relative">
@@ -254,7 +254,7 @@ export default function Navbar() {
                     <UserIcon className="w-3.5 h-3.5" /> Profile, KYC &amp; Reviews
                   </Link>
                   <button onClick={handleLogout} className="text-slate-600 hover:text-red-600 font-semibold flex items-center gap-1">
-                    <LogOut className="w-3.5 h-3.5" /> Log out
+                    <LogOut className="w-3.5 h-3.5" /> {t.logOut}
                   </button>
                 </div>
               )}
@@ -364,7 +364,7 @@ export default function Navbar() {
       )}
       {mode === "offline" && (
         <div className="bg-amber-100 border-t border-amber-200 text-amber-900 text-[11px] text-center py-1 flex items-center justify-center gap-1.5">
-          <WifiOff className="w-3.5 h-3.5" /> Backend not reachable: offline demo mode (sample data in this browser only). Start the backend and reload for live data.
+          <WifiOff className="w-3.5 h-3.5" /> {t.offlineMode}
         </div>
       )}
     </header>

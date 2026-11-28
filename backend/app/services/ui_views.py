@@ -156,6 +156,8 @@ def pool_view(p: Pool, truck: Truck) -> Dict[str, Any]:
         "split_method": p.split_method or "ton_km",
         "total_distance_km": round(p.total_distance_km or 0.0, 1),
         "total_trip_cost": round(p.total_cost or 0.0, 2),
+        # What the shippers pay the transporter (pay-for-space pricing: below the trip cost until full)
+        "revenue": round(sum(s.allocated_cost or 0.0 for s in p.shipments), 2),
         "current_weight_kg": round(p.current_weight_kg or 0.0, 1),
         "current_volume_cbm": round(p.current_volume_cbm or 0.0, 2),
         "weight_utilization_pct": w_pct, "volume_utilization_pct": v_pct,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { 
@@ -17,6 +18,7 @@ import {
 import { store, Pool, Analytics } from "@/lib/store";
 
 export default function CarbonSavingsDashboard() {
+  const tt = useT();
   const [pools, setPools] = useState<Pool[]>([]);
   const [activeCorridorFilter, setActiveCorridorFilter] = useState<string>("ALL");
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -53,7 +55,7 @@ export default function CarbonSavingsDashboard() {
             <div className="bg-emerald-600 text-white p-2 rounded-xl">
               <Leaf className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Carbon Savings & Green Logistics</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.carbonTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
             Quantifying environmental impact of Part-Truckload (PTL) consolidation against solitary dedicated truck baseline.
@@ -71,7 +73,7 @@ export default function CarbonSavingsDashboard() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Total CO₂ Avoided</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{tt.totalCo2}</span>
             <Leaf className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-3xl font-black text-emerald-600">{Math.round(totalCo2SavedKg).toLocaleString("en-IN")} kg</p>
@@ -80,7 +82,7 @@ export default function CarbonSavingsDashboard() {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Diesel Fuel Conserved</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{tt.dieselSaved}</span>
             <Fuel className="w-4 h-4 text-sky-600" />
           </div>
           <p className="text-3xl font-black text-sky-600">{Math.round(totalDieselSavedL).toLocaleString("en-IN")} L</p>

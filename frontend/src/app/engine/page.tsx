@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import { 
   Cpu, 
@@ -26,6 +27,7 @@ import { engineApi } from "@/lib/api";
 type ActiveTab = "vrp" | "pricing" | "eta" | "return" | "hubs" | "recurring" | "compatibility" | "pools";
 
 export default function EnginePage() {
+  const tt = useT();
   const [activeTab, setActiveTab] = useState<ActiveTab>("pools");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -316,7 +318,7 @@ export default function EnginePage() {
             <div className="bg-purple-600 text-white p-2 rounded-xl">
               <Cpu className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Logistics Optimization Engine</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.engineTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
             Explore Member 1's algorithmic intelligence: Corridor Route Matching, VRP Multi-Stop Sequencing, Dynamic Pricing, Delay Prediction, and Hub Cross-Docking.

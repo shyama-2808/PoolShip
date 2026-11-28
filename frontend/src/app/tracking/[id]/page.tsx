@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -24,6 +25,7 @@ import { store, Shipment, Pool, Truck as TruckType, User } from "@/lib/store";
 const RouteMap = dynamic(() => import("@/components/map/RouteMap"), { ssr: false });
 
 export default function TrackingPage(_props: any) {
+  const tt = useT();
   const routeParams = useParams();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [pool, setPool] = useState<Pool | null>(null);
@@ -215,7 +217,7 @@ export default function TrackingPage(_props: any) {
         {/* Milestone Timeline Journey */}
         <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-sky-600" /> Milestone Tracking Timeline
+            <Clock className="w-4 h-4 text-sky-600" /> {tt.milestones}
           </h2>
 
           <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
@@ -356,7 +358,7 @@ export default function TrackingPage(_props: any) {
               <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs">
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">
-                    4-Digit Receiver Handover OTP
+                    {tt.deliveryOtp}
                   </label>
                   <input
                     type="text"
@@ -444,7 +446,7 @@ export default function TrackingPage(_props: any) {
                   disabled={busy || (!hasSignature && !podPhoto)}
                   className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg"
                 >
-                  <FileCheck2 className="w-4 h-4" /> Verify OTP &amp; Mark Delivered
+                  <FileCheck2 className="w-4 h-4" /> {tt.verifyDeliver}
                 </button>
               </form>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -26,6 +27,7 @@ const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function ShipperDashboard() {
+  const tt = useT();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [pools, setPools] = useState<Pool[]>([]);
@@ -626,7 +628,7 @@ export default function ShipperDashboard() {
                             className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition"
                             title="Open the GST invoice & e-way bill, then save it as PDF"
                           >
-                            <Download className="w-3.5 h-3.5 text-slate-600" /> Invoice (PDF)
+                            <Download className="w-3.5 h-3.5 text-slate-600" /> {tt.invoice}
                           </Link>
 
                           <button
@@ -707,7 +709,7 @@ export default function ShipperDashboard() {
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-xs text-slate-400 block">Your fair share (ton-km)</span>
+                        <span className="text-xs text-slate-400 block">You pay for your space</span>
                         <span className="text-base font-extrabold text-emerald-600">{inr(o.your_share)}</span>
                         <span className="text-[10px] text-emerald-700 block font-medium">
                           {o.saving > 0 ? `Save ${inr(o.saving)} vs a truck alone (${inr(o.solo_cost)})` : `Truck alone: ${inr(o.solo_cost)}`}
@@ -716,7 +718,7 @@ export default function ShipperDashboard() {
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg p-2">
-                      <span>Trip cost <strong>{inr(o.trip_cost)}</strong> split by {o.shippers_after} shipper(s)</span>
+                      <span>You use <strong>{Math.round((100 * o.your_share) / o.trip_cost)}%</strong> of the truck&apos;s trip ({inr(o.trip_cost)}); {o.shippers_after} shipper(s) on board</span>
                       <span>Fill now <strong>{o.fill_now_pct}%</strong> → after you <strong>{o.fill_after_pct}%</strong></span>
                       <span title={Object.values(o.market_factors).join("\n")}>
                         Today&apos;s market rate for this space: <strong>{inr(o.market_price)}</strong> (×{o.market_multiplier})

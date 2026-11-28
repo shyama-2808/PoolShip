@@ -18,7 +18,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { store, User } from "@/lib/store";
-import { useStore } from "@/lib/useStore";
+import { useStore, useT } from "@/lib/useStore";
 
 const DEMO_PASSWORD = "poolship123";
 
@@ -31,6 +31,7 @@ export default function LoginPageWrapper() {
 }
 
 function LoginPage() {
+  const tt = useT();
   const router = useRouter();
   const next = useSearchParams()?.get("next");
   const live = useStore();
@@ -143,7 +144,7 @@ function LoginPage() {
           PoolShip Access Portal
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Welcome to <span className="text-sky-600">PoolShip</span>
+          {tt.welcome}
         </h1>
         <p className="text-sm text-slate-500 max-w-lg mx-auto">
           Sign in to your role-based dashboard, register your MSME business or highway transport fleet, or test with pre-configured personas.
@@ -161,7 +162,7 @@ function LoginPage() {
                 activeTab === "signin" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              Sign In Existing User
+              {tt.signIn}
             </button>
             <button
               onClick={() => { setActiveTab("register"); setRegError(""); }}
@@ -377,7 +378,7 @@ function LoginPage() {
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sparkles className="w-5 h-5 text-amber-400" />
               <div>
-                <h3 className="font-bold text-sm">1-Click Demo Access</h3>
+                <h3 className="font-bold text-sm">{tt.demoAccess}</h3>
                 <p className="text-[11px] text-slate-400">Logs in with the demo password <code className="text-amber-300">{DEMO_PASSWORD}</code></p>
               </div>
             </div>

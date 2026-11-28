@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { 
@@ -29,6 +30,7 @@ const inr = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 import { translations, Locale } from "@/locales/translations";
 
 export default function TransporterDashboard() {
+  const tt = useT();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [trucks, setTrucks] = useState<TruckType[]>([]);
   const [pools, setPools] = useState<Pool[]>([]);
@@ -276,7 +278,7 @@ export default function TransporterDashboard() {
                   <div className="flex items-center justify-between font-bold text-slate-700">
                     <span>Consolidated Loads ({pooledShipments.length} Shippers):</span>
                     <span className="text-emerald-600 font-bold">
-                      Revenue: {pool ? inr(pool.total_trip_cost) : inr(0)}
+                      Revenue: {pool ? `${inr(pool.revenue ?? pool.total_trip_cost)} of ${inr(pool.total_trip_cost)} trip` : inr(0)}
                     </span>
                   </div>
 
@@ -298,7 +300,7 @@ export default function TransporterDashboard() {
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"
                                 title="Enter the receiver's OTP and signature/photo"
                               >
-                                <PackageCheck className="w-3 h-3" /> Deliver
+                                <PackageCheck className="w-3 h-3" /> {tt.deliver}
                               </Link>
                             )}
                             <button
@@ -355,7 +357,7 @@ export default function TransporterDashboard() {
                         className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1"
                         title="Stop taking new bookings so you can load the truck"
                       >
-                        <Lock className="w-3.5 h-3.5" /> Lock Pool (Stop Bookings)
+                        <Lock className="w-3.5 h-3.5" /> {tt.lockPool}
                       </button>
                     )}
 
@@ -364,7 +366,7 @@ export default function TransporterDashboard() {
                         onClick={() => handleUpdateStatus(pool.id, "IN_TRANSIT")}
                         className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition"
                       >
-                        Start Transit (Depart Origin)
+                        {tt.startTransit}
                       </button>
                     )}
 
@@ -375,7 +377,7 @@ export default function TransporterDashboard() {
                         title={allDelivered ? "Finish the trip" : "Each load needs proof of delivery first: click Deliver next to it"}
                         className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-bold px-3 py-1.5 rounded-lg transition"
                       >
-                        {allDelivered ? "Complete Pool" : `Deliveries: ${pooledShipments.filter((s) => s.status === "DELIVERED").length}/${pooledShipments.length} proven`}
+                        {allDelivered ? tt.completePool : `Deliveries: ${pooledShipments.filter((s) => s.status === "DELIVERED").length}/${pooledShipments.length} proven`}
                       </button>
                     )}
 

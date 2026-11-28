@@ -10,7 +10,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 # How a pool's trip cost is shared between shippers
-SplitMethod = Literal["weight", "volume", "distance", "ton_km"]
+SplitMethod = Literal["weight", "volume", "distance", "ton_km", "space"]
 # Temperature a shipment must travel at
 TemperatureClass = Literal["ambient", "chilled", "frozen"]
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -22,6 +23,7 @@ import {
 import { store, User, Rating, Shipment, Truck as TruckType } from "@/lib/store";
 
 export default function ProfilePage() {
+  const tt = useT();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -178,7 +180,7 @@ export default function ProfilePage() {
             activeTab === "reviews" ? "bg-sky-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
           }`}
         >
-          Customer Reviews &amp; Ratings ({ratings.length})
+          {tt.profileReviews} ({ratings.length})
         </button>
         <button
           onClick={() => setActiveTab("activity")}
@@ -352,7 +354,7 @@ export default function ProfilePage() {
 
           {currentUser.role !== "ADMIN" && (
             <form onSubmit={handleKycSubmit} className="p-4 rounded-xl border border-slate-200 space-y-3 text-xs">
-              <h4 className="font-bold text-slate-900">Upload GST certificate for verification</h4>
+              <h4 className="font-bold text-slate-900">{tt.uploadGst}</h4>
               <p className="text-slate-500">An admin checks the document against your GSTIN. Until it is approved you can post shipments but not book trucks.</p>
               {kycMsg && (
                 <div className={`p-2 rounded-lg border ${kycMsg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>{kycMsg.text}</div>
@@ -373,7 +375,7 @@ export default function ProfilePage() {
               </div>
               <button type="submit" disabled={kycBusy}
                 className="bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-bold px-4 py-2 rounded-lg">
-                {kycBusy ? "Uploading..." : "Submit for verification"}
+                {kycBusy ? "..." : tt.submitVerify}
               </button>
             </form>
           )}

@@ -57,7 +57,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            {t.tagline}. Share truck capacity along common Indian highway corridors, split costs transparently via Ton-Km ratios, and slash carbon emissions.
+            {t.tagline}. Share truck capacity along common Indian highway corridors, pay only for the space you use, and slash carbon emissions.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -156,7 +156,7 @@ export default function HomePage() {
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
               <span>Standard 4-ton Canter baseline</span>
-              <span>Transparent Formula: (Weight × Dist) / Σ(Ton-Km)</span>
+              <span>Transparent Formula: Trip cost × your share of the truck</span>
             </div>
           </div>
 

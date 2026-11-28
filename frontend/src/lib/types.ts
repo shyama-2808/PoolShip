@@ -95,6 +95,8 @@ export interface Pool {
   corridor_name: string;
   total_distance_km: number;
   total_trip_cost: number;
+  /** What the shippers pay (pay-for-space pricing: below the trip cost until the truck is full). */
+  revenue?: number;
   current_weight_kg: number;
   current_volume_cbm: number;
   weight_utilization_pct: number;

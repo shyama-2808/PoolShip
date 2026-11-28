@@ -6,7 +6,7 @@ Loaded on startup when the database has no users yet (SEED_DEMO_DATA=true), or o
     python scripts/reset_demo.py
 
 Pool numbers (trip cost, every shipper's share, fill %, CO2) are NOT copied from the file:
-they are worked out by the engine (pack, ton-km split, carbon), so the website shows the
+they are worked out by the engine (pack, pay-for-the-space-you-use pricing, carbon), so the website shows the
 engine's numbers. Dates are moved so the trucks leave in the next few days.
 """
 import json
@@ -99,11 +99,11 @@ async def seed(db: AsyncSession) -> None:
     for p in data["pools"]:
         truck = trucks[p["truck_id"]]
         members = [ships[i] for i in p["shipment_ids"]]
-        pool = Pool(truck_id=truck.id, split_method="ton_km", pool_code=p["pool_code"],
+        pool = Pool(truck_id=truck.id, split_method="space", pool_code=p["pool_code"],
                     corridor_name=p["corridor_name"])
         db.add(pool)
         await db.flush()
-        plan = _plan(truck, members, "ton_km")
+        plan = _plan(truck, members, "space")
         if plan["load"]["unpacked_items"]:
             log.warning("Demo pool %s does not fit its truck; keeping the file's numbers", p["pool_code"])
             for m in members:

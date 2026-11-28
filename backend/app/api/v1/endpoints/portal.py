@@ -233,7 +233,7 @@ async def _options(db: AsyncSession, s: Shipment) -> List[Dict[str, Any]]:
         compat = compatibility_rules.check_pool(members)
         if not compat["compatible"]:
             continue
-        plan = _plan(t, members, (pool.split_method if pool else None) or "ton_km")
+        plan = _plan(t, members, (pool.split_method if pool else None) or "space")
         if any(u["item"].id == s.id for u in plan["load"]["unpacked_items"]) or plan["load"]["unpacked_items"]:
             continue
         share = plan["cost_by_id"][s.id]
@@ -297,14 +297,14 @@ async def book_share(shipment_id: int, body: BookIn, user: User = Depends(Shippe
     truck = await db.get(Truck, body.truck_id)
     pool = await _active_pool_of(db, truck.id)
     if pool is None:
-        pool = Pool(truck_id=truck.id, split_method="ton_km", corridor_name=corridor_name(truck))
+        pool = Pool(truck_id=truck.id, split_method="space", corridor_name=corridor_name(truck))
         db.add(pool)
         await db.flush()
         pool.pool_code = pool_code(pool.id, truck)
         pool = await _pool(db, pool.id)
     before = {m.id: m.allocated_cost for m in pool.shipments}
     members = sorted([m for m in pool.shipments if m.id != s.id], key=lambda m: m.id) + [s]
-    plan = _plan(truck, members, pool.split_method or "ton_km")
+    plan = _plan(truck, members, pool.split_method or "space")
     _apply_plan(pool, members, plan)
     set_waypoints(pool, build_waypoints(truck, members, get_waypoints(pool)))
     s.eway_bill_number = _eway_bill(s)

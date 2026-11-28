@@ -69,7 +69,7 @@ export default function InvoicePage() {
         <div className="text-xs bg-slate-50 rounded-lg p-3">
           <p><strong>Consignment:</strong> #{s.id} {s.title} ({s.goods_type}) · {s.weight_kg} kg · {s.volume_cbm} m³</p>
           <p><strong>Declared value:</strong> {inr(s.declared_value || 0)} · Transit insurance: {s.has_insurance ? "Yes" : "No"}</p>
-          {inv.pool && <p><strong>Pool:</strong> {inv.pool.pool_code} ({inv.pool.corridor_name}) · trip cost {inr(inv.pool.trip_cost)} shared by {inv.pool.shippers} shipments, split by tonne × km</p>}
+          {inv.pool && <p><strong>Pool:</strong> {inv.pool.pool_code} ({inv.pool.corridor_name}) · trip cost {inr(inv.pool.trip_cost)}, {inv.pool.shippers} shipments; {inv.pool.split_method === "space" ? "you pay for the space you use (share of capacity × part of the route)" : `split by ${inv.pool.split_method}`}</p>}
           <p><strong>Proof of delivery:</strong> {s.status === "DELIVERED" ? `OTP verified on ${new Date(s.delivered_at || inv.date).toLocaleString("en-IN")}` : s.status}</p>
         </div>
 
