@@ -1,6 +1,6 @@
 from enum import Enum
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 
@@ -55,6 +55,17 @@ class Shipment(Base):
 
     status = Column(SQLEnum(ShipmentStatus), default=ShipmentStatus.POSTED, nullable=False)
     allocated_cost = Column(Float, nullable=True)  # Allocated share from pool
+
+    # Transit insurance: premium is INSURANCE_RATE x declared value
+    has_insurance = Column(Boolean, default=False)
+    declared_value = Column(Float, default=0.0)
+
+    # Proof of delivery: the receiver gives this OTP to the driver at the drop
+    delivery_otp = Column(String, nullable=True)
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
+    proof_signature = Column(Text, nullable=True)  # data URL of the drawn signature
+    proof_photo = Column(Text, nullable=True)      # data URL of the unloading photo
+    eway_bill_number = Column(String, nullable=True)
     
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, shipments, trucks, pools, tracking, analytics, engine, recurring
+from app.api.v1.endpoints import auth, shipments, trucks, pools, tracking, analytics, engine, recurring, portal
 
 api_router = APIRouter()
 
@@ -11,3 +11,4 @@ api_router.include_router(tracking.router, prefix="/tracking", tags=["Live Track
 api_router.include_router(analytics.router, prefix="/analytics", tags=["Analytics & Carbon"])
 api_router.include_router(engine.router, prefix="/engine", tags=["Logistics Engine"])
 api_router.include_router(recurring.router, prefix="/recurring", tags=["Recurring Shipments"])
+api_router.include_router(portal.router, prefix="/portal", tags=["Website (logged-in users)"])

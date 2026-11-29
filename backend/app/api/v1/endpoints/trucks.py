@@ -5,6 +5,8 @@ from sqlalchemy import select
 from app.db.session import get_db
 from app.models.truck import Truck
 from app.schemas.truck import TruckCreate, TruckResponse
+from app.api.deps import require_roles, owner_id_for
+from app.models.user import User, UserRole
 
 router = APIRouter()
 
@@ -12,11 +14,16 @@ router = APIRouter()
 @router.post("/", response_model=TruckResponse)
 async def create_truck(
     truck_in: TruckCreate,
-    transporter_id: int = Query(default=1, description="Transporter User ID"),
+    transporter_id: Optional[int] = Query(default=None, description="Admins only: list for this transporter"),
+    user: User = Depends(require_roles(UserRole.TRANSPORTER, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db)
 ):
+    """List a truck as the logged-in transporter (admins may pass transporter_id)."""
     truck = Truck(
-        transporter_id=transporter_id,
+        transporter_id=owner_id_for(user, transporter_id, "trucks"),
+        driver_name=truck_in.driver_name,
+        driver_phone=truck_in.driver_phone,
+        is_return_trip=truck_in.is_return_trip,
         truck_type=truck_in.truck_type,
         registration_number=truck_in.registration_number,
         max_weight_kg=truck_in.max_weight_kg,

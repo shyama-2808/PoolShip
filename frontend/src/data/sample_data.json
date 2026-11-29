@@ -192,6 +192,31 @@
       "booked_volume_cbm": 0.0,
       "is_active": true,
       "is_return_trip": true
+    },
+    {
+      "id": 6,
+      "transporter_id": 4,
+      "truck_type": "19ft Container Truck",
+      "registration_number": "KA-05-AK-7720",
+      "max_weight_kg": 7500,
+      "max_volume_cbm": 30.0,
+      "length_cm": 580.0,
+      "width_cm": 230.0,
+      "height_cm": 230.0,
+      "origin_city": "Bangalore",
+      "origin_lat": 12.9716,
+      "origin_lng": 77.5946,
+      "destination_city": "Chennai",
+      "dest_lat": 13.0827,
+      "dest_lng": 80.2707,
+      "available_date": "2026-11-27T05:30:00Z",
+      "rate_per_km": 42.0,
+      "driver_name": "Manjunath K",
+      "driver_phone": "+91 99001 22334",
+      "booked_weight_kg": 0,
+      "booked_volume_cbm": 0.0,
+      "is_active": true,
+      "is_return_trip": false
     }
   ],
   "shipments": [

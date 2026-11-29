@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/useStore";
 import { useEffect, useState } from "react";
 import { 
   Cpu, 
@@ -22,10 +23,14 @@ import {
   HelpCircle
 } from "lucide-react";
 import { engineApi } from "@/lib/api";
+import PageGuide from "@/components/layout/PageGuide";
 
+import { useTx } from "@/lib/i18n";
 type ActiveTab = "vrp" | "pricing" | "eta" | "return" | "hubs" | "recurring" | "compatibility" | "pools";
 
 export default function EnginePage() {
+  const tx = useTx();
+  const tt = useT();
   const [activeTab, setActiveTab] = useState<ActiveTab>("pools");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -310,25 +315,31 @@ export default function EnginePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header accent-purple flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="bg-purple-600 text-white p-2 rounded-xl">
+            <div className="icon-tile bg-gradient-to-br from-purple-500 to-indigo-600 text-white p-2 rounded-xl">
               <Cpu className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Logistics Optimization Engine</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{tt.engineTitle}</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Explore Member 1's algorithmic intelligence: Corridor Route Matching, VRP Multi-Stop Sequencing, Dynamic Pricing, Delay Prediction, and Hub Cross-Docking.
+            {tx("The smart parts behind PoolShip: matching loads, planning stops, pricing and delay estimates.")}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-xs bg-purple-50 text-purple-700 font-bold px-3 py-1.5 rounded-full border border-purple-200 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-purple-600" /> Member 1 Engine API Live Integration
+            <Sparkles className="w-3.5 h-3.5 text-purple-600" /> {tx("Member 1 Engine API Live Integration")}
           </span>
         </div>
       </div>
+
+      <PageGuide id="engine" accent="purple" steps={[
+        { title: "Pick a tab", text: "Each tab is one algorithm, like pricing or route planning." },
+        { title: "Run it", text: "Pick a truck or load, or press the purple button." },
+        { title: "Read the result", text: "The cards below show what the engine decided and why." },
+      ]} />
 
       {/* Engine Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 text-xs font-bold scrollbar-none">
@@ -365,7 +376,7 @@ export default function EnginePage() {
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
+              <span>{tx(tab.label)}</span>
             </button>
           );
         })}
@@ -377,16 +388,16 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Auto-Generated Candidate Pools</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Auto-Generated Candidate Pools")}</h2>
                 <p className="text-xs text-slate-500">
-                  Groups open consignments with similar highway corridors and overlapping delivery windows
+                  {tx("Groups open consignments with similar highway corridors and overlapping delivery windows")}
                 </p>
               </div>
               <button
                 onClick={loadCandidatePools}
                 className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition"
               >
-                Re-evaluate Pools
+                {tx("Re-evaluate Pools")}
               </button>
             </div>
 
@@ -394,53 +405,62 @@ export default function EnginePage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-3 text-center text-xs">
                   <div className="bg-slate-50 p-3 rounded-xl border">
-                    <p className="text-slate-400">Total Open Consignments</p>
+                    <p className="text-slate-400">{tx("Total Open Consignments")}</p>
                     <p className="text-xl font-black text-slate-900 mt-1">{poolsData.total_open_shipments || 20}</p>
                   </div>
                   <div className="bg-purple-50 p-3 rounded-xl border border-purple-200">
-                    <p className="text-purple-600 font-semibold">Corridor Pools Formed</p>
+                    <p className="text-purple-600 font-semibold">{tx("Corridor Pools Formed")}</p>
                     <p className="text-xl font-black text-purple-700 mt-1">{poolsData.pools?.length || poolsData.pools_formed || 2}</p>
                   </div>
                   <div className="bg-amber-50 p-3 rounded-xl border border-amber-200">
-                    <p className="text-amber-700 font-semibold">Unmatched (Need Hub Transfer)</p>
+                    <p className="text-amber-700 font-semibold">{tx("Unmatched (Need Hub Transfer)")}</p>
                     <p className="text-xl font-black text-amber-800 mt-1">{poolsData.unmatched_shipments?.length || poolsData.unmatched_count || 1}</p>
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   {poolsData.pools?.map((p: any, idx: number) => (
-                    <div key={idx} className="p-4 rounded-xl border border-slate-200 hover:border-purple-300 transition space-y-3">
+                    <div key={idx} className="p-4 rounded-xl border border-slate-200 border-l-4 border-l-purple-400 hover:border-purple-300 hover:shadow-md transition space-y-3">
                       <div className="flex items-center justify-between border-b pb-2">
                         <div>
                           <span className="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded uppercase">
-                            {p.pool_id || `POOL-${idx + 1}`}
+                            {typeof p.pool_id === "number" ? `Pool ${p.pool_id}` : p.pool_id || `POOL-${idx + 1}`}
                           </span>
                           <h4 className="text-sm font-bold text-slate-900 mt-1">
-                            {p.common_path?.start} ↔ {p.common_path?.end} ({p.common_path?.highway_corridor || "NH Highway"})
+                            {p.common_path?.from?.place || p.common_path?.start} ↔ {p.common_path?.to?.place || p.common_path?.end}
+                            {p.common_path?.highway_corridor ? ` (${p.common_path.highway_corridor})` : ""}
                           </h4>
                         </div>
                         <div className="text-right text-xs">
-                          <span className="text-slate-400 block">Consignments Pooled</span>
-                          <span className="font-extrabold text-emerald-600">{p.shipments?.length || p.shipment_count} MSME Loads</span>
+                          <span className="text-slate-400 block">{tx("Consignments Pooled")}</span>
+                          <span className="font-extrabold text-emerald-600">{p.shipment_ids?.length || p.members?.length || p.shipments?.length || p.shipment_count} {tx("MSME Loads")}</span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600">
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Payload Weight</span>
-                          <span className="font-semibold text-slate-800">{p.total_weight_kg} kg</span>
+                          <span className="text-slate-400 block text-[10px]">{tx("Payload Weight")}</span>
+                          <span className="font-semibold text-slate-800">{p.total_weight_kg} {tx("kg")}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Payload Volume</span>
+                          <span className="text-slate-400 block text-[10px]">{tx("Payload Volume")}</span>
                           <span className="font-semibold text-slate-800">{p.total_volume_cbm} m³</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Corridor Distance</span>
-                          <span className="font-semibold text-slate-800">{p.common_path?.corridor_distance_km} km</span>
+                          <span className="text-slate-400 block text-[10px]">{tx("Corridor Distance")}</span>
+                          <span className="font-semibold text-slate-800">{p.common_path?.estimated_road_km ?? p.common_path?.corridor_distance_km} {tx("km")}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Delivery Window</span>
-                          <span className="font-semibold text-slate-800 truncate block">Overlapping Same Day</span>
+                          <span className="text-slate-400 block text-[10px]">{tx("Delivery Window")}</span>
+                          <span className="font-semibold text-slate-800 truncate block">
+                            {(() => {
+                              const w = p.shared_delivery_window || p.delivery_window;
+                              const d = w?.start ? new Date(w.start) : null;
+                              return d && !isNaN(d.getTime())
+                                ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + " " + tx("(shared window)")
+                                : tx("Overlapping Same Day");
+                            })()}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -458,14 +478,14 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Vehicle Routing Problem (VRP) Stop Sequencer</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Vehicle Routing Problem (VRP) Stop Sequencer")}</h2>
                 <p className="text-xs text-slate-500">
-                  Orders all multi-stop pickups and drops ensuring pickup occurs before drop with minimal highway detour
+                  {tx("Orders all multi-stop pickups and drops ensuring pickup occurs before drop with minimal highway detour")}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-semibold">Select Truck:</span>
+                <span className="text-slate-500 font-semibold">{tx("Select Truck:")}</span>
                 {[1, 2, 3].map((id) => (
                   <button
                     key={id}
@@ -474,7 +494,7 @@ export default function EnginePage() {
                       vrpTruckId === id ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-700"
                     }`}
                   >
-                    Truck #{id}
+                    {tx("Truck #")}{id}
                   </button>
                 ))}
               </div>
@@ -484,25 +504,25 @@ export default function EnginePage() {
               <div className="space-y-5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="bg-slate-50 p-3 rounded-xl border">
-                    <span className="text-slate-400 block">Unsorted Road Distance</span>
-                    <span className="text-lg font-bold text-red-500 line-through mt-0.5 block">{vrpData.unsorted_distance_km} km</span>
+                    <span className="text-slate-400 block">{tx("Unsorted Road Distance")}</span>
+                    <span className="text-lg font-bold text-red-500 line-through mt-0.5 block">{vrpData.unsorted_distance_km} {tx("km")}</span>
                   </div>
                   <div className="bg-purple-50 p-3 rounded-xl border border-purple-200">
-                    <span className="text-purple-600 font-semibold block">VRP Optimized Distance</span>
-                    <span className="text-lg font-black text-purple-700 mt-0.5 block">{vrpData.optimized_distance_km} km</span>
+                    <span className="text-purple-600 font-semibold block">{tx("VRP Optimized Distance")}</span>
+                    <span className="text-lg font-black text-purple-700 mt-0.5 block">{vrpData.optimized_distance_km} {tx("km")}</span>
                   </div>
                   <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
-                    <span className="text-emerald-700 font-semibold block">Detour Saved</span>
-                    <span className="text-lg font-black text-emerald-600 mt-0.5 block">{vrpData.distance_saved_km} km</span>
+                    <span className="text-emerald-700 font-semibold block">{tx("Detour Saved")}</span>
+                    <span className="text-lg font-black text-emerald-600 mt-0.5 block">{vrpData.distance_saved_km} {tx("km")}</span>
                   </div>
                   <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-200">
-                    <span className="text-indigo-700 font-semibold block">Efficiency Gain</span>
+                    <span className="text-indigo-700 font-semibold block">{tx("Efficiency Gain")}</span>
                     <span className="text-lg font-black text-indigo-600 mt-0.5 block">+{vrpData.percent_saved}%</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-slate-700 uppercase">Optimized Sequence of Stops (Pickup before Drop)</h4>
+                  <h4 className="text-xs font-bold text-slate-700 uppercase">{tx("Optimized Sequence of Stops (Pickup before Drop)")}</h4>
                   <div className="space-y-2">
                     {vrpData.stops?.map((st: any, idx: number) => (
                       <div key={idx} className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
@@ -513,7 +533,7 @@ export default function EnginePage() {
                           <div>
                             <span className="font-bold text-slate-900">{st.name}</span>
                             <span className="text-slate-500 block text-[11px]">
-                              Type: <strong className={st.type === "PICKUP" ? "text-sky-600" : "text-emerald-600"}>{st.type}</strong> · Consignment #{st.shipment_id}
+                              {tx("Type:")} <strong className={st.type === "PICKUP" ? "text-sky-600" : "text-emerald-600"}>{st.type}</strong> {tx("· Consignment #")}{st.shipment_id}
                             </span>
                           </div>
                         </div>
@@ -536,14 +556,14 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Dynamic Pricing Scenarios</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Dynamic Pricing Scenarios")}</h2>
                 <p className="text-xs text-slate-500">
-                  Calculates real-time price multipliers according to demand, delivery urgency, and truck fill rate
+                  {tx("Calculates real-time price multipliers according to demand, delivery urgency, and truck fill rate")}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-semibold">Test Consignment:</span>
+                <span className="text-slate-500 font-semibold">{tx("Test Consignment:")}</span>
                 {[1, 2, 3, 4].map((id) => (
                   <button
                     key={id}
@@ -562,11 +582,11 @@ export default function EnginePage() {
               <div className="space-y-4 text-xs">
                 <div className="bg-slate-50 p-3 rounded-xl border flex items-center justify-between">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Consignment #{pricingData.shipment_id}</span>
+                    <span className="text-slate-400 block text-[11px]">{tx("Consignment #")}{pricingData.shipment_id}</span>
                     <span className="font-bold text-slate-900 text-sm">{pricingData.title}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-slate-400 block text-[11px]">Base Ton-Km Price</span>
+                    <span className="text-slate-400 block text-[11px]">{tx("Base Ton-Km Price")}</span>
                     <span className="font-black text-slate-800 text-base">₹{pricingData.base_price?.toLocaleString()}</span>
                   </div>
                 </div>
@@ -583,7 +603,7 @@ export default function EnginePage() {
                           sc.multiplier > 1.0 ? "bg-amber-100 text-amber-800" :
                           sc.multiplier < 1.0 ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
                         }`}>
-                          {sc.multiplier > 1.0 ? `+${Math.round((sc.multiplier - 1) * 100)}%` : sc.multiplier < 1.0 ? `-${Math.round((1 - sc.multiplier) * 100)}%` : "Base"}
+                          {sc.multiplier > 1.0 ? `+${Math.round((sc.multiplier - 1) * 100)}%` : sc.multiplier < 1.0 ? `-${Math.round((1 - sc.multiplier) * 100)}%` : tx("Base")}
                         </span>
                         <p className="text-base font-extrabold text-slate-900 mt-1">₹{sc.final_price?.toLocaleString()}</p>
                       </div>
@@ -602,16 +622,16 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Traffic Model & Delay Prediction</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Traffic Model & Delay Prediction")}</h2>
                 <p className="text-xs text-slate-500">
-                  Estimates arrival times applying rush-hour congestion factors and mandatory 30-min driver breaks
+                  {tx("Estimates arrival times applying rush-hour congestion factors and mandatory 30-min driver breaks")}
                 </p>
               </div>
               <button
                 onClick={loadEta}
                 className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition"
               >
-                Refresh ETAs
+                {tx("Refresh ETAs")}
               </button>
             </div>
 
@@ -621,7 +641,7 @@ export default function EnginePage() {
                   <div key={idx} className="p-4 rounded-xl border border-slate-200 space-y-3 text-xs">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-[10px] font-bold text-purple-700 uppercase">Truck #{et.truck_id}</span>
+                        <span className="text-[10px] font-bold text-purple-700 uppercase">{tx("Truck #")}{et.truck_id}</span>
                         <h4 className="font-bold text-slate-900 text-sm">{et.truck_name}</h4>
                         <p className="text-slate-500 text-[11px]">{et.route}</p>
                       </div>
@@ -635,17 +655,17 @@ export default function EnginePage() {
 
                     <div className="bg-slate-50 p-2.5 rounded-lg border text-[11px] grid grid-cols-2 gap-2 text-slate-600">
                       <div>
-                        <span>Estimated Arrival:</span>
+                        <span>{tx("Estimated Arrival:")}</span>
                         <strong className="block text-slate-900">{et.estimated_arrival}</strong>
                       </div>
                       <div>
-                        <span>Traffic Factor:</span>
-                        <strong className="block text-slate-900">{et.traffic_multiplier}x multiplier</strong>
+                        <span>{tx("Traffic Factor:")}</span>
+                        <strong className="block text-slate-900">{et.traffic_multiplier}{tx("x multiplier")}</strong>
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <span className="font-semibold text-slate-700 block text-[11px]">Waypoint ETAs:</span>
+                      <span className="font-semibold text-slate-700 block text-[11px]">{tx("Waypoint ETAs:")}</span>
                       {et.stops?.map((s: any, sIdx: number) => (
                         <div key={sIdx} className="flex justify-between py-1 border-b border-slate-50 text-[11px]">
                           <span className="text-slate-600">{s.stop_name}</span>
@@ -667,9 +687,9 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Empty Return-Trip (Back-Haul) Consolidator</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Empty Return-Trip (Back-Haul) Consolidator")}</h2>
                 <p className="text-xs text-slate-500">
-                  Matches reverse consignments to fill empty trucks returning home
+                  {tx("Matches reverse consignments to fill empty trucks returning home")}
                 </p>
               </div>
             </div>
@@ -679,35 +699,35 @@ export default function EnginePage() {
                 <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-xl border border-amber-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-amber-900 text-sm flex items-center gap-1.5">
-                      <RotateCcw className="w-4 h-4 text-amber-700" /> Return Corridor: {returnData.return_corridor}
+                      <RotateCcw className="w-4 h-4 text-amber-700" /> {tx("Return Corridor:")} {returnData.return_corridor}
                     </span>
                     <span className="text-xs bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-full">
-                      Zero Deadhead Trip
+                      {tx("Zero Deadhead Trip")}
                     </span>
                   </div>
                   <p className="text-amber-800 text-[11px]">
-                    Truck completed primary run {returnData.primary_trip}. Engine matched 3 reverse consignments before return departure!
+                    {tx("Truck completed primary run")} {returnData.primary_trip}{tx(". Engine matched 3 reverse consignments before return departure!")}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-slate-50 p-3 rounded-xl border">
-                    <span className="text-slate-400 block text-[11px]">Additional Transporter Revenue</span>
+                    <span className="text-slate-400 block text-[11px]">{tx("Additional Transporter Revenue")}</span>
                     <span className="text-lg font-black text-emerald-600">{returnData.total_backhaul_revenue}</span>
                   </div>
                   <div className="bg-slate-50 p-3 rounded-xl border">
-                    <span className="text-slate-400 block text-[11px]">Wasted Return Fuel Avoided</span>
-                    <span className="text-lg font-black text-sky-600">{returnData.fuel_waste_avoided_litres} Litres</span>
+                    <span className="text-slate-400 block text-[11px]">{tx("Wasted Return Fuel Avoided")}</span>
+                    <span className="text-lg font-black text-sky-600">{returnData.fuel_waste_avoided_litres} {tx("Litres")}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="font-bold text-slate-800 uppercase text-[11px]">Matched Reverse Consignments</h4>
+                  <h4 className="font-bold text-slate-800 uppercase text-[11px]">{tx("Matched Reverse Consignments")}</h4>
                   {returnData.matched_return_loads?.map((rl: any) => (
                     <div key={rl.shipment_id} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
                       <div>
                         <span className="font-bold text-slate-900">{rl.title}</span>
-                        <p className="text-slate-500 text-[11px]">{rl.pickup} → {rl.drop} · {rl.weight_kg} kg ({rl.volume_cbm} m³)</p>
+                        <p className="text-slate-500 text-[11px]">{rl.pickup} → {rl.drop} · {rl.weight_kg} {tx("kg (")}{rl.volume_cbm} m³)</p>
                       </div>
                       <span className="font-black text-slate-900 text-sm">{rl.revenue}</span>
                     </div>
@@ -725,9 +745,9 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Hub-and-Spoke Multi-Leg Routing</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Hub-and-Spoke Multi-Leg Routing")}</h2>
                 <p className="text-xs text-slate-500">
-                  When no direct truck corridor connects origin and destination, plans two-leg transfer via logistics hubs
+                  {tx("When no direct truck corridor connects origin and destination, plans two-leg transfer via logistics hubs")}
                 </p>
               </div>
             </div>
@@ -736,12 +756,12 @@ export default function EnginePage() {
               <div className="space-y-4 text-xs">
                 <div className="bg-slate-50 p-3 rounded-xl border flex items-center justify-between">
                   <div>
-                    <span className="text-purple-600 font-bold block text-[11px]">Shipment #{hubData.shipment_id}</span>
+                    <span className="text-purple-600 font-bold block text-[11px]">{tx("Shipment #")}{hubData.shipment_id}</span>
                     <span className="font-bold text-slate-900 text-sm">{hubData.title}</span>
                     <span className="text-slate-500 block text-[11px]">{hubData.origin} → {hubData.destination}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-slate-400 block text-[10px]">Freight Savings</span>
+                    <span className="text-slate-400 block text-[10px]">{tx("Freight Savings")}</span>
                     <span className="font-black text-emerald-600 text-sm">{hubData.freight_savings_vs_dedicated_interstate}</span>
                   </div>
                 </div>
@@ -752,8 +772,8 @@ export default function EnginePage() {
                     <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-[10px]">
                       1
                     </div>
-                    <h4 className="font-bold text-slate-900">Leg 1: {hubData.leg1?.route}</h4>
-                    <p className="text-slate-500 text-[11px]">Vehicle: {hubData.leg1?.truck_type} · Distance: {hubData.leg1?.distance_km} km</p>
+                    <h4 className="font-bold text-slate-900">{tx("Leg 1:")} {hubData.leg1?.route}</h4>
+                    <p className="text-slate-500 text-[11px]">{tx("Vehicle:")} {hubData.leg1?.truck_type} {tx("· Distance:")} {hubData.leg1?.distance_km} {tx("km")}</p>
                   </div>
 
                   {/* Transfer Hub */}
@@ -761,8 +781,8 @@ export default function EnginePage() {
                     <div className="absolute -left-6 top-3 w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-[10px]">
                       ⮂
                     </div>
-                    <h4 className="font-bold text-purple-900">Transfer Hub: {hubData.transfer_hub?.name}</h4>
-                    <p className="text-purple-700 text-[11px]">Cross-docking duration: {hubData.transfer_hub?.cross_docking_time_hours} hours ({hubData.transfer_hub?.handling_facility})</p>
+                    <h4 className="font-bold text-purple-900">{tx("Transfer Hub:")} {hubData.transfer_hub?.name}</h4>
+                    <p className="text-purple-700 text-[11px]">{tx("Cross-docking duration:")} {hubData.transfer_hub?.cross_docking_time_hours} {tx("hours (")}{hubData.transfer_hub?.handling_facility})</p>
                   </div>
 
                   {/* Leg 2 */}
@@ -770,8 +790,8 @@ export default function EnginePage() {
                     <div className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[10px]">
                       2
                     </div>
-                    <h4 className="font-bold text-slate-900">Leg 2: {hubData.leg2?.route}</h4>
-                    <p className="text-slate-500 text-[11px]">Vehicle: {hubData.leg2?.truck_type} · Distance: {hubData.leg2?.distance_km} km · ETA: {hubData.leg2?.eta}</p>
+                    <h4 className="font-bold text-slate-900">{tx("Leg 2:")} {hubData.leg2?.route}</h4>
+                    <p className="text-slate-500 text-[11px]">{tx("Vehicle:")} {hubData.leg2?.truck_type} {tx("· Distance:")} {hubData.leg2?.distance_km} {tx("km · ETA:")} {hubData.leg2?.eta}</p>
                   </div>
                 </div>
               </div>
@@ -786,9 +806,9 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Recurring Shipments Auto-Pooling</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Recurring Shipments Auto-Pooling")}</h2>
                 <p className="text-xs text-slate-500">
-                  Weekly or daily recurring consignments automatically expand and enter candidate pools
+                  {tx("Weekly or daily recurring consignments automatically expand and enter candidate pools")}
                 </p>
               </div>
             </div>
@@ -797,11 +817,11 @@ export default function EnginePage() {
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-3 text-center">
                   <div className="bg-slate-50 p-3 rounded-xl border">
-                    <span className="text-slate-400">Active Schedules</span>
+                    <span className="text-slate-400">{tx("Active Schedules")}</span>
                     <p className="text-xl font-bold text-slate-900 mt-0.5">{recurringData.total_schedules}</p>
                   </div>
                   <div className="bg-purple-50 p-3 rounded-xl border border-purple-200">
-                    <span className="text-purple-600 font-semibold">Future Auto-Shipments Generated</span>
+                    <span className="text-purple-600 font-semibold">{tx("Future Auto-Shipments Generated")}</span>
                     <p className="text-xl font-black text-purple-700 mt-0.5">{recurringData.next_7_days_generated_shipments}</p>
                   </div>
                 </div>
@@ -814,7 +834,7 @@ export default function EnginePage() {
                           {r.rule_id}
                         </span>
                         <h4 className="font-bold text-slate-900 mt-1">{r.title}</h4>
-                        <p className="text-slate-500 text-[11px]">{r.company} · Weight: {r.weight}</p>
+                        <p className="text-slate-500 text-[11px]">{r.company} {tx("· Weight:")} {r.weight}</p>
                       </div>
                       <span className="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full font-semibold border border-indigo-200">
                         {r.frequency}
@@ -834,9 +854,9 @@ export default function EnginePage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Cargo Compatibility Rules Engine</h2>
+                <h2 className="text-base font-bold text-slate-900">{tx("Cargo Compatibility Rules Engine")}</h2>
                 <p className="text-xs text-slate-500">
-                  Stops incompatible cargo from sharing a truck before consolidation occurs
+                  {tx("Stops incompatible cargo from sharing a truck before consolidation occurs")}
                 </p>
               </div>
             </div>
@@ -844,7 +864,7 @@ export default function EnginePage() {
             {compatRules && (
               <div className="space-y-4 text-xs">
                 <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 text-purple-900">
-                  <strong>Enforcement Policy:</strong> {compatRules.enforcement}
+                  <strong>{tx("Enforcement Policy:")}</strong> {compatRules.enforcement}
                 </div>
 
                 <div className="space-y-3">

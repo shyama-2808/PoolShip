@@ -1,18 +1,23 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   const response = await fetch(url, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
-      ...options.headers,
+      ...(options.headers || {}),
     },
-    ...options,
   });
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.detail || `HTTP error ${response.status}`);
+    const d = errorBody.detail;
+    // FastAPI sends a string, a {message} object, or a list of field errors
+    const msg = typeof d === "string" ? d
+      : Array.isArray(d) ? d.map((x: any) => `${(x.loc || []).slice(-1)[0] ?? ""}: ${x.msg}`).join("; ")
+      : d?.message || `HTTP error ${response.status}`;
+    throw new Error(msg);
   }
 
   return response.json();

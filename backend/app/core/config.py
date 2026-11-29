@@ -11,7 +11,16 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "poolship_super_secret_jwt_key_change_in_production"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
     
-    DATABASE_URL: str = "postgresql+asyncpg://poolship:poolship_secret@localhost:5432/poolship_db"
+    # Default: a local SQLite file, so the backend runs with no database server.
+    # docker compose (and .env, if you set it) switch this to PostgreSQL.
+    DATABASE_URL: str = "sqlite+aiosqlite:///./poolship.db"
+
+    # Fill an empty database with the demo users, trucks, shipments and pools on startup
+    SEED_DEMO_DATA: bool = True
+    # Everyone in the demo data logs in with this password
+    DEMO_PASSWORD: str = "poolship123"
+    # Needed to sign up as an ADMIN (leave empty to block admin sign-ups)
+    ADMIN_SIGNUP_CODE: str = "POOLSHIP-ADMIN"
     
     CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     

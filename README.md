@@ -60,7 +60,56 @@ docker-compose up --build
 
 ---
 
-### Option 2: Run Locally (Bare-metal)
+### Option 2: Run Locally on Windows (no Docker, recommended for the demo)
+
+The backend uses a local SQLite file (`backend/poolship.db`) by default and fills it with the
+demo data the first time it starts. No PostgreSQL needed.
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and log in. **Every demo account's password is `poolship123`**
+(the login page also has 1-click demo buttons):
+
+| Account | Role | Shows |
+|---|---|---|
+| shipper@peenya.com | Shipper (verified) | post shipments, book truck space, invoices, ratings, disputes |
+| shipper.unverified@delhi.in | Shipper (not verified) | booking blocked until an admin approves the GST document |
+| driver@nanjundeshwara.in | Transporter | own trucks, lock pool, start trip, OTP proof of delivery |
+| transporter@gujaratfreight.com | Transporter | Surat → Mumbai pool |
+| admin@poolship.in | Admin | KYC approvals, disputes, analytics charts, reset demo data |
+
+Fresh demo data before presenting: Admin page → "Reset demo data", or stop the backend and run
+`.venv\Scripts\python scripts\reset_demo.py` in `backend`.
+
+If the backend is not running, the website still works in **offline demo mode** (sample data kept in
+the browser, amber banner at the top).
+
+**Pricing:** shippers pay for the space they use: trip cost × their share of the truck's capacity
+(weight or volume, whichever is bigger) × the part of the route they travel. The transporter carries
+the cost of empty space, so the first shipper on an empty truck already pays far less than a truck alone.
+
+**What still needs paid services / API keys (done offline for now):**
+* SMS / WhatsApp / email: alerts are saved and shown in the app's bell menu; `backend/app/services/notifier.py`
+  has the hook for a provider such as Twilio.
+* Live traffic: delays use a time-of-day traffic model; live traffic needs a paid maps API.
+* Real e-way bill numbers: needs a GST e-way bill portal (GSP) account; the app shows a demo number.
+* Maps: OpenStreetMap tiles (free) need internet; address lookup uses a built-in list of places,
+  then OpenStreetMap's free search.
+
+### Option 3: Run Locally (Bare-metal, Linux / macOS)
 
 #### 1. Backend Setup
 ```bash

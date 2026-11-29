@@ -31,6 +31,9 @@ class ShipmentBase(BaseModel):
     delivery_window_start: Optional[datetime] = None
     delivery_window_end: Optional[datetime] = None
 
+    has_insurance: bool = False
+    declared_value: float = Field(default=0.0, ge=0)
+
 
 class ShipmentCreate(ShipmentBase):
     pass

@@ -22,6 +22,9 @@ class TruckBase(BaseModel):
 
     available_date: datetime
     rate_per_km: float = Field(default=35.0, gt=0)
+    driver_name: Optional[str] = None
+    driver_phone: Optional[str] = None
+    is_return_trip: bool = False
 
 
 class TruckCreate(TruckBase):
